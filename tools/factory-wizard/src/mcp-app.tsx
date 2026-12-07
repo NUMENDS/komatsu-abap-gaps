@@ -257,6 +257,10 @@ function FactoryWizard() {
         const nextState = decodeWizardState(result);
         if (!nextState) return;
         setState(nextState);
+        const indicatedEpic = nextState.workflow.jiraLookup;
+        if (indicatedEpic?.key && isEpic(indicatedEpic.issueType) && (nextState.workflow.jiraEpics ?? nextState.workflow.jiraCards ?? []).some((epic) => epic.key === indicatedEpic.key && isEpic(epic.issueType))) {
+          setSelectedEpicKey(indicatedEpic.key);
+        }
         const destination = pendingDestination.current;
         if (destination === "answers-saved") {
           const persistedAnswers = nextState.workflow.answers ?? {};
@@ -768,6 +772,7 @@ function FactoryWizard() {
                   ? "Nenhum épico atribuído foi encontrado. Você pode continuar sem vincular um épico."
                   : "Nenhum épico atribuído foi encontrado. Desmarque a troca para manter o vínculo atual."
                 : "Nenhum épico carregado. A lista será consultada nesta etapa."}</p>}
+              {state.workflow.jiraLookup?.key && isEpic(state.workflow.jiraLookup.issueType) && <p style={{ ...styles.help, color: colors.muted }}>Épico indicado: {state.workflow.jiraLookup.key} · {state.workflow.jiraLookup.summary}</p>}
               {fieldErrors.epic && <FieldError message={fieldErrors.epic} colors={colors} />}
               {state.workflow.validationMessages.filter((message) => message.field === "epic").map((message, index) => <FieldError key={index} message={message.message} colors={colors} />)}
             </>}
