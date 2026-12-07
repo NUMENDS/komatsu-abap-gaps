@@ -1,0 +1,50 @@
+---
+description: Tipagem ABAP Komatsu — usar elemento de dados existente ou criar um novo (EN padrão + PT), nunca tipo local com tipo primitivo
+alwaysApply: true
+---
+
+# Elementos de dados — Komatsu
+
+Vale para todo objeto ABAP novo ou alterado (classe, programa, função, tabela, estrutura, CDS, RAP). Em remediação, manter a tipagem do legado e aplicar esta regra só aos campos novos.
+
+## Ordem obrigatória para tipar campo, variável, parâmetro ou componente
+
+1. **Elemento de dados Z existente.** Procurar antes de criar: `adt_list_package_objects` (DTEL) no pacote do GAP e nos pacotes do módulo, ou `adt_execute_sql_query` na `DD04L`/`DD04T` (`ROLLNAME LIKE 'Z%'`, filtrando pelo texto).
+2. **Elemento de dados standard** com o mesmo significado de negócio (`MATNR`, `WERKS_D`, `BUKRS`...). Em ABAP Cloud, só os liberados (released).
+3. **Criar um elemento de dados novo** quando nenhum dos dois serve.
+
+Proibido:
+
+- `TYPES` local ou `DATA ... TYPE c LENGTH n` / `n` / `p DECIMALS` / `abap.char(n)` para campo de negócio.
+- Tipar pelo campo da tabela (`TYPE ekpo-brtwr`) em desenvolvimento novo quando existe elemento de dados (ver `clean-core.mdc`).
+
+Permitido sem elemento de dados: contadores, índices, flags técnicas (`abap_bool`), `string`/`xstring` técnicos, referências de objeto e tabelas internas cujo tipo de linha já é DDIC.
+
+Estrutura ou tipo de tabela que se repete em mais de um objeto vai para a SE11 (`Z{MOD}S_`), não fica em `TYPES` local.
+
+## Criação de elemento de dados novo
+
+- Nome: `Z{MOD}E_{DESC}` (workbook). Domínio, se precisar: `Z{MOD}D_{DESC}`. Reusar domínio existente antes de criar outro.
+- Pacote do GAP (`pacote-gap-komatsu.mdc`).
+- Preferir `typeKind = domain`. `builtinType` só se não houver domínio adequado e o valor não tiver valores fixos.
+- Preencher os quatro rótulos (curto 10, médio 20, longo 40, cabeçalho 55) e a descrição. Nenhum rótulo fica vazio.
+
+## Idiomas
+
+- **Inglês é o idioma original**: `adtcore:masterLanguage="EN"` e `adtcore:language="EN"`, com descrição e rótulos em inglês.
+- **Português é obrigatório**: depois de ativar em EN, gravar a mesma DTEL com `adtcore:language="PT"` e os textos em português (ler antes com `adt_read_source`).
+- Conferir na `DD04T` (`DDLANGUAGE` `E` e `P`) que os dois idiomas existem. Se o PT não gravar pelo MCP, não informar sucesso: avisar o usuário e registrar a pendência de tradução manual (SE63) no `gap_path`.
+- O mesmo vale para descrição de domínio e textos de valores fixos.
+
+## Exemplo
+
+```abap
+" ❌
+TYPES ty_status TYPE c LENGTH 2.
+DATA lv_status TYPE ty_status.
+
+" ✅ elemento de dados existente ou criado no GAP
+DATA lv_status TYPE zsde_status_pedido.
+```
+
+Na review e na ET, listar os elementos de dados criados e reutilizados.
