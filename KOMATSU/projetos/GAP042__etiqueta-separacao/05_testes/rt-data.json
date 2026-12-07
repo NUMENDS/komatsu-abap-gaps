@@ -1,0 +1,124 @@
+{
+  "gap_id": "GAP042",
+  "gap_name": "Etiqueta de separação",
+  "request_id": "DS4K900663",
+  "sistema": "KOMATSU_DEV_100",
+  "modulo": "EWM",
+  "projeto": "Komatsu",
+  "executor": "Igor Checan",
+  "data": "26/11/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EWM002 GAP042 · EF v16 · seção 3",
+  "requisitos_lista": "T01 a T25",
+  "tdd_mode": "Unitário nas classes; cenários da EF ainda no cliente 110",
+  "objetivo_paragrafo": "Este relatório separa o que já foi executado no cliente 100 do que a EF ainda exige com ordem real. No dia 26/11/2026 rodaram os testes unitários de ZEWMCL_ETQ_SEP_DADOS e ZEWMCL_ETQ_SEP_QUERY e o ATC dos objetos principais. Os cenários T01 a T25 não foram executados.",
+  "escopo_validacao": "Série, intervalo de ordem, erro de formulário e conversão do filtro. Lista, impressão física, autorização e launchpad ficam para o cliente 110.",
+  "criterio_aceite": "ABAP Unit sem alerta; ATC P1 e P2 = 0. Os cenários T01 a T25 da EF ainda precisam ser executados no cliente 110, com ordem real, depois da importação da request e da nova publicação do serviço.",
+  "unit_passed": "8",
+  "unit_failed": "0",
+  "scenarios_ok": "0/25",
+  "atc_p1": "0",
+  "atc_p2": "0",
+  "atc_p3": "0",
+  "atc_p4": "0",
+  "atc_variant": "Variante do customizing do sistema",
+  "atc_worklist_id": "002248379B461FE1BAB81D43DF40903B",
+  "parecer": "Oito métodos unitários sem alerta e ATC sem findings. O GAP ainda não fecha o critério da EF: os 25 cenários com ordem real estão por executar no cliente 110.",
+  "bugs": "Nenhum",
+  "divergencias": "A EF pede, no T15, uma mensagem de autorização quando o usuário não tem exibição no centro. O código tira a ordem da lista e não emite mensagem nova. Esse ponto só se confirma quando o T15 for executado.",
+  "objetos": [
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP_DADOS", "tool": "adt_run_tests", "resultado": "4 métodos, XML sem alerta" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP_QUERY", "tool": "adt_run_tests", "resultado": "4 métodos, XML sem alerta" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP", "tool": "adt_run_tests", "resultado": "runResult vazio: sem classe de teste" },
+    { "tipo": "CLAS DDLS BDEF SRVD SRVB", "objeto": "Objetos principais do pacote", "tool": "adt_run_atc", "resultado": "P1 0 · P2 0 · P3 0 · P4 0" }
+  ],
+  "unit_tests": [
+    {
+      "title": "ZEWMCL_ETQ_SEP_DADOS → LTCL_ETQ_SEP → TEST_INTERVALO_VAZIO",
+      "object": "ZEWMCL_ETQ_SEP_DADOS (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: lista inicial e mensagem E 020 quando o intervalo de ordem vem vazio."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_DADOS → LTCL_ETQ_SEP → TEST_SERIE_CONSECUTIVA",
+      "object": "ZEWMCL_ETQ_SEP_DADOS (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: build_serie de 1, 2, 3, 4, 5, 7, 8, 9 devolve 1 a 5, 7 a 9."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_DADOS → LTCL_ETQ_SEP → TEST_SERIE_ISOLADA",
+      "object": "ZEWMCL_ETQ_SEP_DADOS (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: um único número ABC permanece ABC."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_DADOS → LTCL_ETQ_SEP → TEST_ERRO_FORMULARIO",
+      "object": "ZEWMCL_ETQ_SEP_DADOS (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. TEST-INJECTION render_form levanta CX_FP_API. Assert: spool inicial e mensagem E 025."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_QUERY → LTCL_ETQ_SEP_QUERY → TEST_ORDEM_COM_ZEROS",
+      "object": "ZEWMCL_ETQ_SEP_QUERY (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: AUFNR EQ 123 vira low 000000000123."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_QUERY → LTCL_ETQ_SEP_QUERY → TEST_INTERVALO",
+      "object": "ZEWMCL_ETQ_SEP_QUERY (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: BT 1 a 5 vira low 000000000001 e high 000000000005."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_QUERY → LTCL_ETQ_SEP_QUERY → TEST_IGNORA_OUTRO_CAMPO",
+      "object": "ZEWMCL_ETQ_SEP_QUERY (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: filtro só de MATNR devolve range de ordem inicial."
+    },
+    {
+      "title": "ZEWMCL_ETQ_SEP_QUERY → LTCL_ETQ_SEP_QUERY → TEST_FILTRO_VAZIO",
+      "object": "ZEWMCL_ETQ_SEP_QUERY (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests 26/11/2026: método no XML, sem alerta. Assert: filtro vazio devolve range de ordem inicial."
+    }
+  ],
+  "atc_findings": [],
+  "scenarios": [
+    { "id": "T01", "title": "Listar componentes de uma ordem liberada", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Ordem liberada com PMR criada no EWM", "esperado": "Lista com os componentes que têm AAP; campos conforme 2.1", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem add_test_scenario e sem execução no cliente 110." },
+    { "id": "T02", "title": "Ordem não liberada", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Ordem criada e não liberada", "esperado": "Ordem fora da lista; mensagem 021", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T03", "title": "Intervalo de ordens", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Duas ordens liberadas", "esperado": "Componentes das duas ordens, ordenados por ordem, operação e componente", "obtido": "Não executado", "status": "Não executado", "evidence": "A conversão do intervalo foi coberta por TEST_INTERVALO. O cenário com ordens reais não rodou." },
+    { "id": "T04", "title": "Ordem sem componentes com AAP", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Componentes sem AAP", "esperado": "Lista vazia; mensagem 022", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T05", "title": "Produto em tipo sem posição fixa", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Indicador de controle de um tipo sem posição fixa", "esperado": "Tipo de origem impresso; posição de origem em branco; mensagem 028", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T06", "title": "Impressão antes da tarefa, produto com posição fixa", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "PMR criada, sem tarefa; produto com posição fixa no tipo 1", "esperado": "Tipo de origem 1; posição fixa na linha 4; tipo de destino AAP; posição atribuída à AAP", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T07", "title": "Ordem com método cross-order", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "AAP com método cross-order (Y320)", "esperado": "Mesmos dados do T06; lote não impresso", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T08", "title": "Imprimir uma linha", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Uma linha marcada, a partir do T06", "esperado": "Uma etiqueta 70 x 44 mm; mensagem 026", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem spool nem foto da etiqueta." },
+    { "id": "T09", "title": "Imprimir várias linhas", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Todas as linhas do T01 marcadas", "esperado": "Uma etiqueta por linha, no mesmo spool", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem spool." },
+    { "id": "T10", "title": "Imprimir sem marcar", "spec": "EF seção 3", "fonte": "EF", "entrada": "Nenhuma linha marcada", "esperado": "Nada impresso; mensagem 023", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no aplicativo." },
+    { "id": "T11", "title": "Ordem com número de série", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Ordem com série no item", "esperado": "Séries impressas em faixas", "obtido": "Não executado", "status": "Não executado", "evidence": "A regra de faixa tem teste unitário. O cenário com ordem real não rodou." },
+    { "id": "T12", "title": "Leitura do QR code no coletor", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Etiqueta do T08", "esperado": "Coletor lê somente o código do produto, sem zeros à esquerda", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem etiqueta impressa." },
+    { "id": "T13", "title": "Reimpressão", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Linha já impressa", "esperado": "Nova etiqueta idêntica", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem etiqueta impressa." },
+    { "id": "T14", "title": "Impressora inexistente", "spec": "EF seção 3", "fonte": "EF", "entrada": "Impressora inválida", "esperado": "Mensagem 024; nada impresso", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no aplicativo." },
+    { "id": "T15", "title": "Usuário sem autorização no centro", "spec": "EF seção 3", "fonte": "EF · depende da role", "entrada": "Perfil sem exibição da ordem", "esperado": "Ordem não listada; mensagem de autorização", "obtido": "Não executado", "status": "Não executado", "evidence": "A role ainda não tem nome. O código atual tira a ordem da lista sem mensagem nova." },
+    { "id": "T16", "title": "Layout físico", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Etiqueta impressa", "esperado": "70 x 44 mm; zonas conforme 2.2.1; textos sem corte; QR legível", "obtido": "Não executado", "status": "Não executado", "evidence": "Há prova manual do formulário. Não há etiqueta saída da impressora." },
+    { "id": "T17", "title": "Acesso pelo launchpad", "spec": "EF seção 3", "fonte": "EF · depende da role", "entrada": "Usuário com a role do app e usuário sem a role", "esperado": "Bloco visível para quem tem a role; app abre na barra de filtros; quem não tem a role não vê o bloco", "obtido": "Não executado", "status": "Não executado", "evidence": "App e launchpad existem no cliente 100. O teste espera a role e a publicação no 110." },
+    { "id": "T18", "title": "Ação Imprimir com diálogo", "spec": "EF seção 3", "fonte": "EF · impressão física com o funcional", "entrada": "Linhas selecionadas no app", "esperado": "Diálogo pede impressora, com padrão do usuário, e cópias; mensagem 026 no app", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no aplicativo." },
+    { "id": "T19", "title": "Produto com mais de uma posição fixa no tipo de origem", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Produto com duas posições fixas no mesmo tipo", "esperado": "Tipo de origem impresso; posição de origem em branco; mensagem 029", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T20", "title": "Componente repetido para AAPs diferentes", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Mesmo componente em duas operações de AAPs diferentes", "esperado": "Duas linhas; cada etiqueta com a posição da sua AAP", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T21", "title": "Data de produção", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Ordem liberada", "esperado": "Etiqueta imprime a data de liberação real da ordem", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem etiqueta impressa." },
+    { "id": "T22", "title": "Produto com mais de um indicador no 3700", "spec": "EF seção 3", "fonte": "EF", "entrada": "Cadastro do produto no 3700 com dois indicadores", "esperado": "Tipo e posição de origem em branco; mensagem 030", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T23", "title": "Produto sem indicador no 3700", "spec": "EF seção 3", "fonte": "EF", "entrada": "Produto do 3700 sem indicador de controle de armazenagem", "esperado": "Tipo e posição de origem em branco; mensagem 031", "obtido": "Não executado", "status": "Não executado", "evidence": "Sem execução no cliente 110." },
+    { "id": "T24", "title": "Séries com salto na sequência", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "Ordem com séries 1, 2, 3, 4, 5, 7, 8 e 9", "esperado": "Série 1 a 5, 7 a 9", "obtido": "Não executado", "status": "Não executado", "evidence": "TEST_SERIE_CONSECUTIVA já assertou o texto 1 a 5, 7 a 9. O cenário com ordem real não rodou." },
+    { "id": "T25", "title": "Produto sem posição atribuída na AAP", "spec": "EF seção 3", "fonte": "EF · ordem real ainda não informada", "entrada": "AAP sem posição do produto em /SCWM/PSASTAGE", "esperado": "Posição de destino em branco; mensagem 032", "obtido": "Não executado", "status": "Não executado", "evidence": "A regra está no código. Não há teste unitário desse caminho nem execução com ordem real." }
+  ],
+  "dumps": [],
+  "aderencias": []
+}

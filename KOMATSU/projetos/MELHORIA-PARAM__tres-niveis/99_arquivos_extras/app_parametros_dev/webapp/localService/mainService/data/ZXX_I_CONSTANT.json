@@ -1,0 +1,13 @@
+[
+  {
+    "GroupName": "Constantes MM",
+    "ProcessName": "COMPRAS",
+    "Name": "GAP022_EMPRESA",
+    "Active": true,
+    "ConstantDescription": "Empresa do GAP 022",
+    "Delete_mc": true,
+    "Update_mc": true,
+    "to_inter_oc": true,
+    "to_comp_oc": true
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "GroupName": "Constantes MM",
+    "ProcessName": "COMPRAS",
+    "ProcessDescription": "Processo de compras",
+    "Delete_mc": true,
+    "Update_mc": true,
+    "to_constant_oc": true
+  }
+]

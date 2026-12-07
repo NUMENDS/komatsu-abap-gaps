@@ -1,0 +1,100 @@
+{
+  "gap_id": "GAP042",
+  "gap_name": "Etiqueta de separação",
+  "request_id": "DS4K900663 e DS4K900665",
+  "sistema": "KOMATSU_DEV_100",
+  "modulo": "EWM",
+  "projeto": "Komatsu",
+  "desenvolvedor": "Igor Checan",
+  "data": "27/11/2026",
+  "versao": "1.1",
+  "status": "Em revisão",
+  "ef": "EWM002 GAP042 Etiqueta de Separação · v16",
+  "requisitos_lista": "RF01, RF02, RF03, RF04, RF05, RF06, RF07, RF08",
+  "objetivo_paragrafo": "Este documento apresenta a especificação técnica do GAP042 Etiqueta de separação. A request de workbench DS4K900663 leva o aplicativo, o serviço e o formulário. A request de customizing DS4K900665 leva os catálogos e a role já criada. O aplicativo lista os componentes de ordens de produção liberadas e imprime a etiqueta de 70 x 44 mm, sem gravar ordem, PMR, tarefa ou estoque.",
+  "problema": "Depois da criação da PMR o operador precisa imprimir a etiqueta de separação dos componentes da ordem. O standard não entrega essa lista nem o formulário de 70 x 44 mm.",
+  "resultado_esperado": "O usuário informa a ordem, vê os componentes com os dados da etiqueta, marca as linhas e imprime na impressora escolhida, com o número de cópias informado, num único spool.",
+  "fluxo": "App Fiori ZUI5_ETQ_SEP\n        |\nOData V4 ZEWM_UI_ETQ_SEP_O4\n        |\nZEWMCL_ETQ_SEP_QUERY e ação imprimir\n        |\nZEWMCL_ETQ_SEP_DADOS\n        |\nCDS de ordem e componente, /SCWM/BINMAT, /SCWM/TPSASTAGE, formulário ZAFEWM_ETQ_DADOS",
+  "visao_geral": "A custom entity ZEWM_C_ETQ_SEP é a lista. A query lê o intervalo de ordem e chama a coleta. A coleta lê a ordem liberada, o componente com área de abastecimento, a origem, a série e a posição de destino, e devolve a linha em memória. A ação Imprimir agrupa as linhas marcadas num único change set, relê essas linhas e abre um único job Adobe, uma chamada do formulário por cópia. O saver da ação está vazio. A role já foi criada e viaja na DS4K900665, com os catálogos.",
+  "objetos": [
+    { "tipo": "Pacote", "objeto": "ZPKG_T3_EWM_PSA_LABEL", "papel": "Pacote do GAP, sob ZPKG_T3_EWM, request DS4K900663" },
+    { "tipo": "Estrutura", "objeto": "ZEWMS_ETQ_SEP", "papel": "Uma etiqueta em memória" },
+    { "tipo": "Tipo de tabela", "objeto": "ZEWMT_ETQ_SEP", "papel": "Lista da estrutura" },
+    { "tipo": "Classe de mensagens", "objeto": "ZEWMM_ETQ_SEP", "papel": "Mensagens 020 a 033" },
+    { "tipo": "Classe", "objeto": "ZEWMCL_ETQ_SEP_DADOS", "papel": "Coleta e impressão" },
+    { "tipo": "Custom entity", "objeto": "ZEWM_C_ETQ_SEP", "papel": "Lista, filtro de ordem e botão Imprimir" },
+    { "tipo": "Classe", "objeto": "ZEWMCL_ETQ_SEP_QUERY", "papel": "Provedor de consulta da lista" },
+    { "tipo": "CDS", "objeto": "ZEWM_I_ETQ_SEP_PRN", "papel": "Ajuda de pesquisa da impressora" },
+    { "tipo": "Abstract entity", "objeto": "ZEWM_I_ETQ_SEP_PRINT", "papel": "Impressora e número de cópias" },
+    { "tipo": "Behavior", "objeto": "ZEWM_C_ETQ_SEP", "papel": "Ação de instância imprimir" },
+    { "tipo": "Behavior pool", "objeto": "ZEWMCL_ETQ_SEP", "papel": "Autorização da impressora e chamada da impressão" },
+    { "tipo": "Service definition", "objeto": "ZEWM_UI_ETQ_SEP", "papel": "Expõe Etiqueta e Impressora" },
+    { "tipo": "Service binding", "objeto": "ZEWM_UI_ETQ_SEP_O4", "papel": "OData V4 UI, publicado no DEV" },
+    { "tipo": "Interface Adobe", "objeto": "ZAFIEWM_ETQ_DADOS", "papel": "Nó IS_ETQ da etiqueta" },
+    { "tipo": "Formulário Adobe", "objeto": "ZAFEWM_ETQ_DADOS", "papel": "Etiqueta 70 x 44 mm" },
+    { "tipo": "App Fiori", "objeto": "ZUI5_ETQ_SEP", "papel": "List Report" },
+    { "tipo": "Catálogo", "objeto": "ZBC_ETQ_SEP", "papel": "Catálogo do launchpad, request DS4K900665" },
+    { "tipo": "Grupo", "objeto": "ZBG_ETQ_SEP", "papel": "Grupo do launchpad, request DS4K900665" },
+    { "tipo": "Objeto semântico", "objeto": "ZEWM_UI5_ETQ_SEP", "papel": "Navegação do tile, request DS4K900665" },
+    { "tipo": "Role", "objeto": "DS4K900665", "papel": "Role já criada, dentro da request de customizing" }
+  ],
+  "requirements": [
+    {
+      "id": "RF01",
+      "title": "Lista por ordem",
+      "spec": "O aplicativo lista os componentes da ordem. O critério principal é o número da ordem, em intervalo obrigatório, com ajuda de pesquisa. A chave da linha é ordem, reserva e item. Reserva, item e QR ficam ocultos. O botão Imprimir agrupa as linhas marcadas num único change set.",
+      "object": "ZEWM_C_ETQ_SEP",
+      "code": "@Consumption.valueHelpDefinition: [{ entity: { name: 'I_MfgOrderStdVH', element: 'ManufacturingOrder' } }]\n@Consumption.filter.mandatory: true\n@Consumption.filter.selectionType: #INTERVAL\n@UI.selectionField: [{ position: 10 }]\n@UI.lineItem: [\n  { position: 10, importance: #HIGH },\n  { type: #FOR_ACTION, dataAction: 'imprimir', label: 'Imprimir', invocationGrouping: #CHANGE_SET }\n]\nkey aufnr      : aufnr;\n@UI.hidden: true\nkey rsnum      : rsnum;\n@UI.hidden: true\nkey rspos      : pph_rspos;"
+    },
+    {
+      "id": "RF02",
+      "title": "Ordem informada, liberada e autorizada",
+      "spec": "Sem ordem, a mensagem 020 impede a lista. Ordem não liberada fica fora da lista com a mensagem 021. A exibição usa C_AFKO_AWK por centro e tipo de ordem. Ordem sem autorização não entra na lista. Não há objeto de autorização novo.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→GET_DATA",
+      "code": "IF ir_ordem IS INITIAL.\n  add_return( EXPORTING iv_type = 'E' iv_number = '020' CHANGING ct_return = et_return ).\n  RETURN.\nENDIF.\n\nLOOP AT tl_ordem INTO es_ordem.\n  AUTHORITY-CHECK OBJECT 'C_AFKO_AWK'\n    ID 'WERKS' FIELD es_ordem-productionplant\n    ID 'AUFART' FIELD es_ordem-manufacturingordertype.\n  IF sy-subrc <> 0.\n    DELETE tl_ordem.\n    CONTINUE.\n  ENDIF.\n\n  IF es_ordem-orderisreleased <> abap_true.\n    vl_aufnr_out = output_aufnr( es_ordem-manufacturingorder ).\n    vl_v1 = vl_aufnr_out.\n    add_return(\n      EXPORTING iv_type = 'W' iv_number = '021' iv_v1 = vl_v1\n      CHANGING ct_return = et_return ).\n    DELETE tl_ordem.\n  ENDIF.\nENDLOOP."
+    },
+    {
+      "id": "RF03",
+      "title": "Componente com área de abastecimento",
+      "spec": "A lista traz os componentes da ordem que têm área de abastecimento. Sem nenhum, a mensagem 022. A PMR não é lida. Descrição em português; se faltar, mensagem 027 e a etiqueta segue sem texto. Ordem e material saem sem zeros à esquerda. O QR leva o mesmo material exibido.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→GET_DATA",
+      "code": "SELECT manufacturingorder,\n       reservation,\n       reservationitem,\n       material,\n       plant,\n       requiredquantity,\n       baseunit,\n       batch,\n       supplyarea,\n       manufacturingorderoperation\n  FROM i_mfgorderoperationcomponent\n  FOR ALL ENTRIES IN @tl_ordem\n  WHERE manufacturingorder = @tl_ordem-manufacturingorder\n    AND supplyarea IS NOT INITIAL\n  INTO TABLE @DATA(tl_comp).\n\nIF tl_comp IS INITIAL.\n  add_return( EXPORTING iv_type = 'I' iv_number = '022' CHANGING ct_return = et_return ).\n  RETURN.\nENDIF.\n\nes_linha-matnr = vl_matnr_out.\nes_linha-qr_matnr = vl_matnr_out."
+    },
+    {
+      "id": "RF04",
+      "title": "Origem no depósito 3700",
+      "spec": "O tipo de origem é o indicador de controle de armazenagem do produto no depósito 3700. Nenhum indicador: tipo e posição em branco e mensagem 031. Mais de um: em branco e mensagem 030, sem escolher. A posição fixa vem de /SCWM/BINMAT nesse tipo. Nenhuma: mensagem 028. Mais de uma: mensagem 029, sem escolher.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→GET_DATA",
+      "code": "SELECT DISTINCT ewmptwycontrolstrategy\n  FROM i_ewm_productwarehouse\n  WHERE product = @vl_product\n    AND ewmwarehouse = @c_lgnum\n    AND ewmptwycontrolstrategy IS NOT INITIAL\n  INTO TABLE @tl_lgtyp.\n\nIF lines( tl_lgtyp ) = 0.\n  add_return( EXPORTING iv_type = 'I' iv_number = '031' iv_v1 = vl_v1 CHANGING ct_return = et_return ).\nELSEIF lines( tl_lgtyp ) > 1.\n  add_return( EXPORTING iv_type = 'I' iv_number = '030' iv_v1 = vl_v1 CHANGING ct_return = et_return ).\nELSE.\n  SELECT lgpla\n    FROM /scwm/binmat\n    WHERE lgnum = @c_lgnum\n      AND matnr = @es_comp-material\n      AND lgtyp = @es_linha-lgtyp_orig\n    INTO TABLE @tl_lgpla.\nENDIF."
+    },
+    {
+      "id": "RF05",
+      "title": "Posição de destino da AAP",
+      "spec": "O tipo de destino é AAP. A posição é a atribuída à área de abastecimento do componente para o produto, em /SCWM/TPSASTAGE, no depósito 3700. A chave do produto nessa tabela é MATID. O material vira MATID por /SCMB/MDL_PRODUCT_READ e a conversão para RAW 16. Uma posição preenchida, sem repetir a mesma posição, preenche o destino. Nenhuma, ou MATID vazio: mensagem 032. Mais de uma: mensagem 033, sem escolher.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→MATID_FROM_MATNR",
+      "code": "es_linha-lgtyp_dest = c_aap.\nes_matid-matid = matid_from_matnr( es_comp-material ).\n\nSELECT lgpla\n  FROM /scwm/tpsastage\n  WHERE lgnum = @c_lgnum\n    AND psa = @vl_psa\n    AND matid = @es_matid-matid\n    AND lgpla IS NOT INITIAL\n  INTO TABLE @tl_dest.\n\nMETHOD matid_from_matnr.\n  ls_key-matnr = iv_matnr.\n  CALL FUNCTION '/SCMB/MDL_PRODUCT_READ'\n    EXPORTING\n      is_key = ls_key\n      iv_get_only_id = abap_true\n    IMPORTING\n      es_data = ls_data.\n  cl_system_uuid=>if_system_uuid_static~convert_uuid_c32(\n    EXPORTING\n      uuid = ls_data-matid\n    IMPORTING\n      uuid_x16 = rv_matid ).\nENDMETHOD."
+    },
+    {
+      "id": "RF06",
+      "title": "Série em faixas",
+      "spec": "Os números de série da ordem saem em faixas: primeiro e último de cada sequência contínua. Um salto abre outra faixa. O exemplo da EF é 1 a 5, 7 a 9.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→BUILD_SERIE",
+      "code": "IF vl_aberta = abap_true\n   AND es_parte-tem_num = abap_true\n   AND vl_prev_tem = abap_true\n   AND es_parte-prefix = vl_prev_prefix\n   AND es_parte-numero = vl_prev_num + 1.\n  vl_fim = es_parte-texto.\nELSE.\n  vl_pedaco = |{ vl_inicio } a { vl_fim }|.\n  vl_serie = |{ vl_serie }, { vl_pedaco }|.\nENDIF."
+    },
+    {
+      "id": "RF07",
+      "title": "Impressão num único spool",
+      "spec": "O usuário marca as linhas e informa a impressora e as cópias. Sem linha, mensagem 023. Impressora inexistente, mensagem 024. Um job sem diálogo, uma chamada do formulário por cópia de cada linha, um spool. O agrupamento da ação faz as linhas marcadas chegarem juntas. Sucesso na mensagem 026. Falha do formulário na mensagem 025. A mesma linha pode ser impressa de novo. Não há COMMIT.",
+      "object": "ZEWMCL_ETQ_SEP_DADOS→PRINT",
+      "code": "IF it_lista IS INITIAL.\n  add_return( EXPORTING iv_type = 'E' iv_number = '023' CHANGING ct_return = et_return ).\n  RETURN.\nENDIF.\n\nIF vl_copies = 0.\n  vl_copies = 1.\nENDIF.\n\nes_out-device = 'PRINTER'.\nes_out-dest = iv_printer.\nes_out-nodialog = abap_true.\nes_out-reqimm = abap_true.\nes_out-reqnew = abap_true.\n\nCALL FUNCTION 'FP_JOB_OPEN'\n  CHANGING\n    ie_outputparams = es_out.\n\nLOOP AT it_lista INTO es_etq.\n  DO vl_copies TIMES.\n    CALL FUNCTION vl_fm\n      EXPORTING\n        is_etq = es_etq.\n  ENDDO.\nENDLOOP.\n\nCALL FUNCTION 'FP_JOB_CLOSE'\n  IMPORTING\n    e_result = es_res."
+    },
+    {
+      "id": "RF08",
+      "title": "Impressora do usuário, ajuda de pesquisa e autorização",
+      "spec": "O diálogo pede a impressora, com ajuda de pesquisa e o padrão do cadastro do usuário, e o número de cópias. A ação verifica S_SPO_DEV para a impressora usada. Sem autorização, a impressão não segue. O serviço é OData V4 UI e expõe a entidade Etiqueta e a ajuda de pesquisa. A role já foi criada e está na request de customizing DS4K900665.",
+      "object": "ZEWM_I_ETQ_SEP_PRINT e ZEWMCL_ETQ_SEP→IMPRIMIR",
+      "code": "@Consumption.valueHelpDefinition: [{ entity: { name: 'ZEWM_I_ETQ_SEP_PRN', element: 'Impressora' } }]\nimpressora : rspopname;\n\ndefine view entity ZEWM_I_ETQ_SEP_PRN\n  as select from tsp03\n{\n  key cast( padest as abap.char(4) ) as Impressora,\n      pastandort as Localizacao\n}\n\nlv_printer = keys[ 1 ]-%param-impressora.\nIF lv_printer IS INITIAL.\n  SELECT SINGLE spld\n    FROM usr01\n    WHERE bname = @sy-uname\n    INTO @lv_printer.\nENDIF.\n\nAUTHORITY-CHECK OBJECT 'S_SPO_DEV'\n  ID 'SPODEVICE' FIELD lv_printer\n  ID 'SPOACTION' DUMMY.\n\ndefine service ZEWM_UI_ETQ_SEP {\n  expose ZEWM_C_ETQ_SEP as Etiqueta;\n  expose ZEWM_I_ETQ_SEP_PRN as Impressora;\n}"
+    }
+  ],
+  "divergencias": "A EF pedia grupo de funções e os nomes ZEWM_AF_ETQ_SEP, Z_EWM_ETQ_SEP_PRINT, ZCE_EWM_ETQ_SEP e ZEWM_ETQ. A coleta e a impressão ficam na classe ZEWMCL_ETQ_SEP_DADOS. O formulário e a interface são ZAFEWM_ETQ_DADOS e ZAFIEWM_ETQ_DADOS. A classe de mensagens é ZEWMM_ETQ_SEP. C_AFKO_AWK não tem atividade: a verificação usa centro e tipo de ordem, e a ordem sem autorização sai da lista sem mensagem nova. Sem S_SPO_DEV a ação devolve as chaves em failed, sem número de mensagem novo. Depósito 3700, tipo AAP e idioma P continuam literais até os nomes das constantes. A posição de origem lê /SCWM/BINMAT e a de destino lê /SCWM/TPSASTAGE: não há CDS released equivalente para essas duas leituras. A ajuda de pesquisa da impressora lê TSP03 pelo mesmo motivo. A query da lista chama GET_DATA e descarta o retorno: as mensagens 021 e 022 não aparecem na lista. O QR da etiqueta é o campo QR_MATNR, com 25 x 25 mm sobre o subformulário da etiqueta. A role já foi criada e está na request de customizing DS4K900665, junto com o catálogo ZBC_ETQ_SEP, o grupo ZBG_ETQ_SEP e o objeto semântico ZEWM_UI5_ETQ_SEP. O nome técnico da role não entra neste documento. A DS4K900663 chega ao QAS antes da DS4K900665, ou junto com ela, porque a função depende dos catálogos."
+}

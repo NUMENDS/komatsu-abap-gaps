@@ -958,23 +958,21 @@ Não recomendar a criação com esse nome.
 A skill deve sempre retornar uma resposta
 estruturada.
 
-Formato recomendado:
+Para a resposta estruturada destinada ao agente, usar TOON:
 
-```json
-{
-  "status": "REUTILIZAR_EXISTENTE",
-  "gap": "GAP-1045",
-  "desenvolvimento": "Validacao de preco do pedido",
-  "tier": 1,
-  "modulo": "MM",
-  "processo": "Purchase Order",
-  "pacote_recomendado": "ZPKG_T1_MM_PURCHASE_ORDER",
-  "superpackage": "ZPKG_T1_MM",
-  "pacote_existe": true,
-  "validado_mcp": true,
-  "motivo": "Pacote existente compativel com o processo.",
-  "acao_requerida": "UTILIZAR_PACOTE_EXISTENTE"
-}
+```toon
+status: REUTILIZAR_EXISTENTE
+gap: GAP-1045
+desenvolvimento: "Validacao de preco do pedido"
+tier: 1
+modulo: MM
+processo: "Purchase Order"
+pacote_recomendado: ZPKG_T1_MM_PURCHASE_ORDER
+superpackage: ZPKG_T1_MM
+pacote_existe: true
+validado_mcp: true
+motivo: "Pacote existente compativel com o processo."
+acao_requerida: UTILIZAR_PACOTE_EXISTENTE
 ```
 
 Valores possíveis para pacote_existe:
@@ -985,22 +983,20 @@ Valores possíveis para pacote_existe:
 
 Em casos de proposta de novo pacote:
 
-```json
-{
-  "status": "PROPOR_NOVO",
-  "gap": "GAP-2077",
-  "desenvolvimento": "Recebimento de mercadorias",
-  "tier": 1,
-  "modulo": "MM",
-  "processo": "Goods Receipt",
-  "pacote_recomendado": null,
-  "pacote_proposto": "ZPKG_T1_MM_GOODS_RECEIPT",
-  "superpackage": "ZPKG_T1_MM",
-  "pacote_existe": false,
-  "validado_mcp": true,
-  "motivo": "Nenhum pacote compativel foi localizado.",
-  "acao_requerida": "SOLICITAR_CRIACAO_POSTERIOR"
-}
+```toon
+status: PROPOR_NOVO
+gap: GAP-2077
+desenvolvimento: "Recebimento de mercadorias"
+tier: 1
+modulo: MM
+processo: "Goods Receipt"
+pacote_recomendado: null
+pacote_proposto: ZPKG_T1_MM_GOODS_RECEIPT
+superpackage: ZPKG_T1_MM
+pacote_existe: false
+validado_mcp: true
+motivo: "Nenhum pacote compativel foi localizado."
+acao_requerida: SOLICITAR_CRIACAO_POSTERIOR
 ```
 
 O campo validado_mcp somente será true quando

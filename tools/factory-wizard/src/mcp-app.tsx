@@ -230,7 +230,6 @@ function FactoryWizard() {
   const [replaceDocuments, setReplaceDocuments] = useState(false);
   const [replaceEpic, setReplaceEpic] = useState(false);
   const [selectedEpicKey, setSelectedEpicKey] = useState("");
-  const [epicQuery, setEpicQuery] = useState("");
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [savedAnswers, setSavedAnswers] = useState<Record<string, string>>({});
   const [confirmations, setConfirmations] = useState<Record<string, boolean>>({});
@@ -242,6 +241,8 @@ function FactoryWizard() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const pendingDestination = useRef<"auto" | "documents" | "resume-gap" | "new-flow" | "answers-saved" | null>(null);
   const lastGapId = useRef<string | null>(null);
+  const activeEpicProcessKey = useRef("new");
+  const assignedEpicLookupProcess = useRef<string | null>(null);
 
   const { app, error } = useApp({
     appInfo: { name: "Komatsu Factory Wizard", version: "0.3.0" },
@@ -318,12 +319,6 @@ function FactoryWizard() {
 
   const jiraEpics = (state?.workflow.jiraEpics ?? state?.workflow.jiraCards ?? [])
     .filter((item) => isEpic(item.issueType));
-  const lookup = state?.workflow.jiraLookup;
-  const epicValidation = lookup?.error
-    ? lookup.error
-    : lookup?.key && !isEpic(lookup.issueType)
-      ? `O item ${lookup.key} é uma ${lookup.issueType ?? "issue sem tipo confirmado"}, não um épico. Informe o link ou a chave de um épico.`
-      : null;
   const serverBlockingMessages = state?.workflow.validationMessages.filter(
     (item) => item.blocking && item.severity === "error"
   ) ?? [];
@@ -336,7 +331,6 @@ function FactoryWizard() {
     setReplaceDocuments(false);
     setReplaceEpic(false);
     setSelectedEpicKey("");
-    setEpicQuery("");
     setAnswers({});
     setSavedAnswers({});
     setConfirmations({});
@@ -351,7 +345,9 @@ function FactoryWizard() {
     setWorkMode("new");
     setSelectedGapId("");
     setScreen("documents");
-    void loadAssignedEpics();
+    activeEpicProcessKey.current = "new";
+    assignedEpicLookupProcess.current = Array.isArray(state?.workflow.jiraEpics ?? state?.workflow.jiraCards) ? "new" : null;
+    if (assignedEpicLookupProcess.current !== "new") void loadAssignedEpics();
   }
 
   async function enterSelectedGap() {
@@ -364,6 +360,10 @@ function FactoryWizard() {
     setErrorMessage(null);
     setFieldErrors({});
     setSelectedEpicKey("");
+    activeEpicProcessKey.current = `continue:${selectedGap.gapId}`;
+    assignedEpicLookupProcess.current = Array.isArray(state?.workflow.jiraEpics ?? state?.workflow.jiraCards)
+      ? activeEpicProcessKey.current
+      : null;
     setBusy(true);
     try {
       const result = await app?.callServerTool({
@@ -409,30 +409,16 @@ function FactoryWizard() {
   }
 
   async function loadAssignedEpics() {
+    const processKey = activeEpicProcessKey.current;
+    if (assignedEpicLookupProcess.current === processKey) return;
+    assignedEpicLookupProcess.current = processKey;
     const payload = {
       type: "komatsu_factory_wizard_submission",
       action: "list_assigned_epics",
       readOnly: true,
-      instruction: "Consulte somente os épicos Jira atribuídos ao usuário autenticado (use currentUser() ou equivalente, sem buscar pelo nome). Retorne todas as correspondências como workflow.jiraEpics, incluindo issueType retornado pela API. Itens sem tipo confirmado podem ser retornados para exibir validação, mas nunca devem ser tratados como épicos. Não crie, edite, atribua, comente ou altere issues. Reabra open_factory_wizard mantendo o estado atual do wizard."
+      instruction: "Consulte somente os épicos Jira atribuídos ao usuário autenticado (use currentUser() ou equivalente, sem buscar pelo nome). Retorne todas as correspondências como workflow.jiraEpics, incluindo issueType retornado pela API; retorne [] se não houver épicos. Itens sem tipo confirmado nunca devem ser tratados como épicos. Não crie, edite, atribua, comente ou altere issues. Reabra open_factory_wizard preservando modo, gapId, fase, arquivos selecionados e demais dados atuais. Esta consulta já foi feita neste processo: não a repita ao reabrir ou ao enviar a especificação."
     };
     await sendAgentMessage(`Lista de épicos solicitada pelo Factory Wizard:\n\n${JSON.stringify(payload, null, 2)}`, "documents");
-  }
-
-  async function lookupEpic() {
-    const query = epicQuery.trim();
-    if (!query) {
-      setFieldErrors({ ...fieldErrors, epicQuery: "Informe uma chave ou link de épico." });
-      return;
-    }
-    const payload = {
-      type: "komatsu_factory_wizard_submission",
-      action: "lookup_jira_epic",
-      gapId: selectedGap?.gapId ?? null,
-      epicQuery: query,
-      readOnly: true,
-      instruction: "Faça uma consulta Jira somente de leitura por chave ou URL. Confirme pelo tipo retornado pela API se o item é Epic/Épico; nunca infira o tipo pelo título. Retorne a chave, resumo, tipo, URL e uma mensagem de validação se não for épico. Não crie nem altere issues. Reabra open_factory_wizard com workflow.jiraLookup."
-    };
-    await sendAgentMessage(`Consulta Jira solicitada pelo Factory Wizard:\n\n${JSON.stringify(payload, null, 2)}`, "documents");
   }
 
   function addDroppedFiles(event: DragEvent<HTMLDivElement>) {
@@ -493,14 +479,12 @@ function FactoryWizard() {
     if (workMode === "continue" && replaceDocuments && !primaryFile && !technicalFile && !supportingFiles.length) {
       errors.replacement = "Selecione os arquivos que deseja substituir ou desmarque a opção de troca.";
     }
-    if (workMode === "continue" && replaceEpic && !selectedEpicKey && !epicQuery.trim()) {
-      errors.epicQuery = "Selecione um épico validado ou desmarque a troca do vínculo.";
+    if (workMode === "continue" && replaceEpic && !selectedEpicKey) {
+      errors.epic = "Selecione um épico validado ou desmarque a troca do vínculo.";
     }
-    if ((workMode === "new" || replaceEpic) && (selectedEpicKey || epicQuery.trim())) {
-      const selected = jiraEpics.find((epic) => epic.key === selectedEpicKey) ??
-        (lookup?.key === selectedEpicKey ? lookup : null);
-      if (selected && !isEpic(selected.issueType)) errors.epicQuery = "O item selecionado não é um épico. Escolha um épico confirmado pelo Jira.";
-      else if (epicQuery.trim() && (!lookup || !isEpic(lookup.issueType))) errors.epicQuery = epicValidation ?? "Valide a chave ou o link com o Jira e selecione um épico.";
+    if ((workMode === "new" || replaceEpic) && selectedEpicKey) {
+      const selected = jiraEpics.find((epic) => epic.key === selectedEpicKey);
+      if (!selected || !isEpic(selected.issueType)) errors.epic = "Selecione um épico confirmado pela lista retornada pelo Jira.";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -519,8 +503,7 @@ function FactoryWizard() {
       const staged = workMode === "new" || replaceDocuments
         ? await stageFiles(workMode === "new" ? "intake" : "replacement")
         : [];
-      const chosenEpic = jiraEpics.find((epic) => epic.key === selectedEpicKey) ??
-        (lookup?.key === selectedEpicKey ? lookup : null);
+      const chosenEpic = jiraEpics.find((epic) => epic.key === selectedEpicKey) ?? null;
       if (workMode === "continue" && replaceEpic && chosenEpic) {
         const referenceResult = await app?.callServerTool({
           name: "save_factory_jira_reference",
@@ -553,11 +536,10 @@ function FactoryWizard() {
           issueType: chosenEpic.issueType ?? null,
           url: chosenEpic.url ?? null
         } : null,
-        epicQuery: epicQuery.trim() || null,
         replaceDocuments,
         replaceEpic,
         action: workMode === "new" ? "start_intake" : "update_gap_context",
-        instruction: "Siga AGENTS.md e as skills existentes. Não presuma tipo Jira: confirme issueType retornado pelo Jira antes de aceitar Epic. Apresente problemas como validationMessages no workflow e não avance enquanto houver bloqueadores. Na análise, reporte somente definições rastreáveis à especificação; transforme lacunas e ambiguidades em perguntas sem inferir valores. O envio não aprova o plano nem autoriza gravação no Jira. Para GAP novo, depois que o kickoff criar a pasta e o gapId estiver confirmado, grave a referência local do épico escolhido usando save_factory_jira_reference (isso só altera jira-reference.json, não o Jira). Ao terminar, reabra open_factory_wizard com a fase e as perguntas/plano atuais."
+        instruction: "Siga AGENTS.md e as skills existentes. Para validar um épico escolhido, use o issueType já retornado em workflow.jiraEpics; não repita consultas Jira para um épico já validado. Não consulte o Jira ao selecionar ou enviar especificação. A única consulta permitida neste processo é a listagem de épicos atribuídos disparada uma vez pela interface após “Novo GAP” ou “Trocar épico relacionado”. Apresente problemas como validationMessages no workflow e não avance enquanto houver bloqueadores. Na análise, reporte somente definições rastreáveis à especificação; transforme lacunas e ambiguidades em perguntas sem inferir valores. O envio não aprova o plano nem autoriza gravação no Jira. Para GAP novo, depois que o kickoff criar a pasta e o gapId estiver confirmado, grave a referência local do épico escolhido usando save_factory_jira_reference (isso só altera jira-reference.json, não o Jira). Ao terminar, reabra open_factory_wizard preservando workflow.jiraEpics e os dados atuais da fase; não consulte novamente o Jira ao reabrir."
       };
       const result = await app?.sendMessage({
         role: "user",
@@ -679,6 +661,7 @@ function FactoryWizard() {
   }
 
   const selectedEpics = jiraEpics.filter((epic) => isEpic(epic.issueType));
+  const assignedEpicsLoaded = Array.isArray(state.workflow.jiraEpics ?? state.workflow.jiraCards);
   const gapDocuments = selectedGap?.documents.filter((file) => file.includes("00_spec/")) ?? [];
   const currentEpicKey = selectedGap?.jiraEpic?.key ?? "";
 
@@ -780,13 +763,12 @@ function FactoryWizard() {
                   <option value="">Não vincular agora</option>
                   {selectedEpics.map((epic) => <option key={epic.key} value={epic.key}>{epic.key} · {epic.summary}</option>)}
                 </select>
-              </label> : <><p style={{ ...styles.help, color: colors.muted }}>Nenhum épico foi fornecido pelo Jira. Você pode carregar sua lista ou buscar por chave/link.</p><button type="button" onClick={loadAssignedEpics} disabled={busy || waitingForAgent} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text }}>Carregar meus épicos</button></>}
-              <label style={styles.label}>Buscar fora da lista (somente consulta)
-                <div style={styles.inlineField}><input value={epicQuery} onChange={(event) => setEpicQuery(event.target.value)} placeholder="Ex.: KS-123 ou URL do Jira" style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} /><button type="button" onClick={lookupEpic} disabled={busy || !epicQuery.trim()} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text }}>Buscar épico</button></div>
-              </label>
-              {lookup && <p style={{ ...styles.help, color: epicValidation ? colors.danger : colors.success }}>{epicValidation ?? `${lookup.key} · ${lookup.summary} · ${lookup.issueType}`}</p>}
-              {lookup?.key && lookup.summary && isEpic(lookup.issueType) && <button type="button" onClick={() => setSelectedEpicKey(lookup.key!)} style={{ ...styles.buttonSecondary, borderColor: colors.accent, color: colors.text }}>Usar este épico</button>}
-              {fieldErrors.epicQuery && <FieldError message={fieldErrors.epicQuery} colors={colors} />}
+              </label> : <p style={{ ...styles.help, color: colors.muted }}>{assignedEpicsLoaded
+                ? workMode === "new"
+                  ? "Nenhum épico atribuído foi encontrado. Você pode continuar sem vincular um épico."
+                  : "Nenhum épico atribuído foi encontrado. Desmarque a troca para manter o vínculo atual."
+                : "Nenhum épico carregado. A lista será consultada nesta etapa."}</p>}
+              {fieldErrors.epic && <FieldError message={fieldErrors.epic} colors={colors} />}
               {state.workflow.validationMessages.filter((message) => message.field === "epic").map((message, index) => <FieldError key={index} message={message.message} colors={colors} />)}
             </>}
             <p style={{ ...styles.help, color: colors.muted }}>A consulta é somente leitura. Não cria nem altera cards do Jira.</p>

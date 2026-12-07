@@ -1,0 +1,32 @@
+{
+  "generationParameters": {
+    "generationDate": "Thu Nov 12 2026 14:02:02 GMT-0300 (Brasilia Standard Time)",
+    "generatorPlatform": "Visual Studio Code",
+    "serviceType": "SAP System (ABAP On-Premise)",
+    "metadataFilename": "",
+    "serviceUrl": "https://vhkdbds4ci.sap.komatsu.com.br:44300/sap/opu/odata/sap/ZUI_PARAMETROS_O2",
+    "appName": "app_parametros_dev",
+    "appTitle": "Parametros Desenvolvimento",
+    "appDescription": "Parametros Desenvolvimento",
+    "appNamespace": "br.numen",
+    "ui5Theme": "sap_horizon",
+    "ui5Version": "1.136.10",
+    "enableEslint": true,
+    "enableTypeScript": false,
+    "showMockDataInfo": true,
+    "generatorVersion": "1.33.0",
+    "template": "List Report Page V2",
+    "generatorName": "SAP Fiori Application Generator",
+    "entityRelatedConfig": [
+      {
+        "type": "Main Entity",
+        "value": "ZXX_c_GROUP_C"
+      },
+      {
+        "type": "Navigation Entity",
+        "value": "to_constant"
+      }
+    ],
+    "launchText": "To launch the generated application, run the following from the generated application root folder:\n\n```\n    npm start\n```"
+  }
+}

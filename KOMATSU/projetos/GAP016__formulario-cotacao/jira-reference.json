@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "gap": "GAP016",
+  "jira": {
+    "base_url": "https://b2rise.atlassian.net",
+    "epic_key": "KS-5",
+    "epic_id": "60340",
+    "project_key": "KS"
+  },
+  "plan": {
+    "source": "KOMATSU/projetos/GAP016__formulario-cotacao/01_analise/DEVELOPMENT_PLAN.md",
+    "fingerprint": "sha256:f68241d0d78f83bc941e535231e87ea3a071cd18ffcda99a8cf873a84014273c",
+    "approved": true
+  },
+  "last_successful_sync_at": "2026-12-07T12:32:00Z",
+  "stories": [
+    {
+      "sync_id": "formulario-saida-cotacao",
+      "issue_key": "KS-285",
+      "summary": "GAP-016: Formulário de saída da cotação",
+      "plan_reference": "De onde sai o formulário e o que o dispara; Escopo rastreado; Objetos",
+      "last_synced_hash": "sha256:a599c650ad296e10b974f1650a30a523067f2f7a2c3abd0d10ac5490d711f028"
+    }
+  ],
+  "conflicts": [
+    {
+      "issue_key": "KS-18",
+      "summary": "GAP-016: Estimativa Fábrica",
+      "reason": "Tarefa já existente no épico, status Feito. Fora do plano aprovado do formulário. Não alterada."
+    },
+    {
+      "issue_key": "KS-63",
+      "summary": "GAP-016: Create API to Main Process",
+      "reason": "História de API de atualização de preço da cotação. Fora do plano aprovado do formulário. Não alterada."
+    },
+    {
+      "issue_key": "KS-64",
+      "summary": "GAP-016: Create APP to API Call",
+      "reason": "História do app de chamada da API de preço. Fora do plano aprovado do formulário. Não alterada."
+    },
+    {
+      "issue_key": "KS-65",
+      "summary": "GAP-016: Validate API Process",
+      "reason": "História de validação da API de preço. Fora do plano aprovado do formulário. Não alterada."
+    },
+    {
+      "issue_key": "KS-66",
+      "summary": "GAP-016: Validate APP Appearence",
+      "reason": "História de aparência do app de preço. Fora do plano aprovado do formulário. Não alterada."
+    },
+    {
+      "issue_key": "KS-67",
+      "summary": "GAP-016: Enable APP Access",
+      "reason": "História de acesso ao app de preço. Fora do plano aprovado do formulário. Não alterada."
+    }
+  ]
+}

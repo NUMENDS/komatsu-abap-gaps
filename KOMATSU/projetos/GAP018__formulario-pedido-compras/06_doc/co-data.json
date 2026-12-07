@@ -1,0 +1,124 @@
+{
+  "gap_id": "GAP018",
+  "gap_name": "Formulário de pedido de compras",
+  "request_id": "DS4K900553 / DS4K900551",
+  "pacote": "ZPKG_T3_MM_PURCHASE_ORDER",
+  "origem_destino": "DEV (KOMATSU_DEV_100) → QAS → PRD",
+  "modulo": "MM",
+  "projeto": "Komatsu Steel",
+  "janela": "A combinar",
+  "resp_tecnico": "Igor Coutinho Checan",
+  "resp_funcional": "Edson Rodrigues do Prado",
+  "resp_basis": "A definir",
+  "status": "Planejado",
+  "versao": "1.0",
+  "ef": "[MM007] EF GAP018 Formulário Pedido de Compras V1",
+  "objetivo_paragrafo": "Este plano descreve a entrada em operação do formulário de pedido de compra nacional da Komatsu. A workbench DS4K900553 leva a interface, o formulário, a classe e os textos SO10 ZAFIMM_PED_TXT_01 a ZAFIMM_PED_TXT_06. A customizing DS4K900551 aponta a mensagem NEU, meio impressão, para o formulário novo e grava a proposta B026 do tipo NB. Fax, EDI e ALE permanecem como estão.",
+  "escopo_producao": "Pacote ZPKG_T3_MM_PURCHASE_ORDER (interface ZAFIMM_PEDIDO_COMPRA, formulário ZAFMM_PEDIDO_COMPRA e classe ZMMCL_PURCHASE_ORDER_FORM), os seis textos SO10 na DS4K900553 e a configuração da mensagem NEU na request DS4K900551.",
+  "criterio_sucesso": "As duas requests importadas, os três objetos ativos e um pedido NB impresso no PDF ZAFMM_PEDIDO_COMPRA. O fax continua em MEDRUCK.",
+  "freeze": "Sem alteração nas requests DS4K900553 e DS4K900551 durante a janela.",
+  "sequencia": "Primeiro a workbench DS4K900553. Depois a customizing DS4K900551, para a mensagem apontar um formulário que já existe no destino.",
+  "pos_transporte": "A NACE viaja na DS4K900551. Os textos SO10 ZAFIMM_PED_TXT_01 a ZAFIMM_PED_TXT_06 viajam na DS4K900553. Não há configuração manual depois do transporte nem tabela Z para carga.",
+  "rollback_gatilho": "Falha na importação ou PDF do pedido NB diferente do formulário novo.",
+  "rollback_procedimento": "Reverter primeiro a DS4K900551, devolvendo a mensagem ao formulário anterior. Se os objetos também tiverem sido importados e precisarem sair, reverter em seguida a DS4K900553. Não há job para desativar.",
+  "rollback_owner": "Basis",
+  "rollback_tempo": "Conforme a fila do STMS",
+  "decisao": "GO pendente da janela",
+  "pendencias": "Janela não combinada. Responsável Basis não nomeado. Registros B026 dos tipos Z só entram quando o tipo de pedido existir.",
+  "objetos": [
+    {
+      "tipo": "SFPI",
+      "objeto": "ZAFIMM_PEDIDO_COMPRA",
+      "descricao": "Interface for ZAFMM_PEDIDO_COMPRA",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "SFPF",
+      "objeto": "ZAFMM_PEDIDO_COMPRA",
+      "descricao": "Purchase Order PDF",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "CLAS",
+      "objeto": "ZMMCL_PURCHASE_ORDER_FORM",
+      "descricao": "Purchase order PDF rules",
+      "acao": "Importar"
+    }
+  ],
+  "transportes": [
+    {
+      "ordem": "1",
+      "request": "DS4K900553",
+      "tipo": "Workbench",
+      "descricao": "Interface, formulário, classe e textos SO10 ZAFIMM_PED_TXT_01 a ZAFIMM_PED_TXT_06",
+      "destino": "QAS e depois PRD"
+    },
+    {
+      "ordem": "2",
+      "request": "DS4K900551",
+      "tipo": "Customizing",
+      "descricao": "Mensagem NEU, meio impressão 1, formulário ZAFMM_PEDIDO_COMPRA, e registro B026 do tipo NB",
+      "destino": "QAS e depois PRD"
+    }
+  ],
+  "activities": [
+    {
+      "id": "CO-01",
+      "title": "Importar a workbench DS4K900553",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "QAS e depois PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Request confirmada no plano. Objetos conferidos no pacote em 23/11/2026. Textos SO10 confirmados na mesma request."
+    },
+    {
+      "id": "CO-02",
+      "title": "Importar a customizing DS4K900551",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "QAS e depois PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Importar somente depois da DS4K900553. A NACE aponta o formulário ZAFMM_PEDIDO_COMPRA e a B026 do tipo NB."
+    },
+    {
+      "id": "CO-03",
+      "title": "Emitir um pedido NB e conferir o PDF",
+      "quando": "T+0",
+      "owner": "Funcional",
+      "ambiente": "QAS e depois PRD",
+      "tool": "ME22N ou ME9F",
+      "status": "Pendente",
+      "evidence": "O PDF tem de ser o ZAFMM_PEDIDO_COMPRA. O fax permanece em MEDRUCK. No DEV, o pedido 4500000000 já foi impresso em 23/11/2026."
+    },
+    {
+      "id": "CO-04",
+      "title": "Registrar o go/no-go",
+      "quando": "T+0",
+      "owner": "Funcional e técnico",
+      "ambiente": "PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "GO só depois das duas importações e do PDF do pedido NB no destino."
+    }
+  ],
+  "copies": [],
+  "checks": [
+    {
+      "check": "Objetos no pacote conferidos",
+      "evidencia": "adt_list_package_objects em 23/11/2026: 3 objetos",
+      "ok": "Sim"
+    },
+    {
+      "check": "Smoke pós-import no destino",
+      "evidencia": "Impressão do pedido NB após o STMS",
+      "ok": "Pendente"
+    },
+    {
+      "check": "GAP encerrado",
+      "evidencia": "factory_orchestrator close",
+      "ok": "Pendente"
+    }
+  ]
+}

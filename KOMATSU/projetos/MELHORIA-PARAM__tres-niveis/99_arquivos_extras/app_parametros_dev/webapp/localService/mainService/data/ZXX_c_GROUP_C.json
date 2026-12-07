@@ -1,0 +1,9 @@
+[
+  {
+    "GroupName": "Constantes MM",
+    "GroupDescription": "Constantes de materiais",
+    "Delete_mc": true,
+    "Update_mc": true,
+    "to_process_oc": true
+  }
+]

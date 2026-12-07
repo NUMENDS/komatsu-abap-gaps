@@ -6,13 +6,13 @@
   "modulo": "MM",
   "projeto": "Komatsu Steel",
   "executor": "Igor Coutinho Checan",
-  "data": "23/11/2026",
-  "versao": "1.0",
+  "data": "25/11/2026",
+  "versao": "1.1",
   "status": "Em revisão",
   "ef": "[MM007] EF GAP018 Formulário Pedido de Compras V1",
   "requisitos_lista": "Impressão do pedido 4500000000; regras da classe ZMMCL_PURCHASE_ORDER_FORM",
   "tdd_mode": "lite",
-  "objetivo_paragrafo": "Este relatório documenta a evidência de testes do GAP018 Formulário de pedido de compras (request DS4K900553), obtida em 23/11/2026 no KOMATSU_DEV_100. A classe ZMMCL_PURCHASE_ORDER_FORM foi executada por adt_run_tests e adt_run_atc. A impressão do pedido 4500000000, meio impressão, foi feita pelo usuário e gerou o PDF do formulário ZAFMM_PEDIDO_COMPRA.",
+  "objetivo_paragrafo": "Este relatório documenta a evidência de testes do GAP018 Formulário de pedido de compras (request DS4K900553), obtida em 25/11/2026 no KOMATSU_DEV_100. A classe ZMMCL_PURCHASE_ORDER_FORM foi executada por adt_run_tests e adt_run_atc. A impressão do pedido 4500000000, meio impressão, foi enviada pelo usuário e está em 05_testes/impressao-4500000000.png.",
   "escopo_validacao": "Classe ZMMCL_PURCHASE_ORDER_FORM e a impressão do pedido 4500000000 no formulário ZAFMM_PEDIDO_COMPRA.",
   "criterio_aceite": "ABAP Unit 100% passed; ATC P1 e P2 = 0; impressão do pedido 4500000000 gerada. Os CT-02 a CT-14 da EF não foram executados neste ciclo.",
   "unit_passed": "15",
@@ -22,8 +22,8 @@
   "atc_p3": "0",
   "atc_p4": "0",
   "atc_variant": "variante do customizing do sistema",
-  "atc_worklist_id": "002248379B461FE1B9E670481376D038",
-  "parecer": "Os 15 métodos de LTCL_PURCHASE_ORDER passaram e o ATC da classe não retornou finding. A impressão do pedido 4500000000 gerou o PDF Komatsu. O ciclo não cobre os CT-02 a CT-14.",
+  "atc_worklist_id": "002248379B461FE1BAA099660ED5903A",
+  "parecer": "Os 15 métodos de LTCL_PURCHASE_ORDER passaram em 25/11/2026 e o ATC da classe não retornou finding. A impressão do pedido 4500000000 está anexada. O ciclo não cobre os CT-02 a CT-14.",
   "bugs": "Nenhum",
   "divergencias": "A condição de pagamento saiu só como 0004. O incoterm e a especificação do item saíram em branco nesta impressão. Os CT-02 a CT-14 não têm PDF neste relatório.",
   "objetos": [
@@ -116,14 +116,14 @@
       "object": "ZMMCL_PURCHASE_ORDER_FORM (CLAS)",
       "status": "Passed",
       "duration": "0.01 s",
-      "evidence": "adt_run_tests: testMethod TEST_STORED_DOCUMENT_VALUES executionTime=0.01 unit=s. O runResult não trouxe alerta."
+      "evidence": "adt_run_tests em 25/11/2026, client 100: testMethod TEST_STORED_DOCUMENT_VALUES executionTime=0 unit=s. O runResult não trouxe alerta."
     },
     {
       "title": "ZMMCL_PURCHASE_ORDER_FORM → LTCL_PURCHASE_ORDER → TEST_SUPPLIER_FIELDS",
       "object": "ZMMCL_PURCHASE_ORDER_FORM (CLAS)",
       "status": "Passed",
-      "duration": "0.05 s",
-      "evidence": "adt_run_tests: testMethod TEST_SUPPLIER_FIELDS executionTime=0.05 unit=s. O runResult não trouxe alerta."
+      "duration": "0.01 s",
+      "evidence": "adt_run_tests em 25/11/2026, client 100: testMethod TEST_SUPPLIER_FIELDS executionTime=0.01 unit=s. O runResult não trouxe alerta."
     },
     {
       "title": "ZMMCL_PURCHASE_ORDER_FORM → LTCL_PURCHASE_ORDER → TEST_TOTALS_CT09",
@@ -154,11 +154,11 @@
       "title": "Impressão do pedido 4500000000",
       "spec": "Processar a mensagem de pedido novo, meio impressão, e obter o PDF com o título SAP S/4HANA PEDIDO DE COMPRA e o número do pedido.",
       "fonte": "usuario · fornecido",
-      "entrada": "Pedido 4500000000, data do documento 11/09/2026, um item, meio impressão.",
-      "esperado": "PDF do formulário ZAFMM_PEDIDO_COMPRA com o número 4500000000.",
-      "obtido": "PDF gerado. Título SAP S/4HANA Pedido de Compra. Pedido 4500000000. Item 00010, quantidade 100 UN, preço unitário 100,0000, valor 10.000,00, entrega 11/09/2026. Total dos itens 10.000,00. ICMS, IPI, PIS, COFINS, frete e outros custos em 0,00. Valor total 10.000,00. Moeda BRL - Real do Brasil. Condição de pagamento 0004. Incoterm em branco. Local de entrega Av. Ipiranga, 165, 01046-010, São Paulo, SP, BR. Textos de observação impressos. Solicitado por RICARDO SILVA. Aprovado por e datas de aceite em branco.",
+      "entrada": "Pedido 4500000000, data do documento 10/08/2026, um item, meio impressão.",
+      "esperado": "PDF do formulário ZAFMM_PEDIDO_COMPRA com o título SAP S/4HANA PEDIDO DE COMPRA e o número 4500000000.",
+      "obtido": "Impressão gerada, documento 1 de 1. Título SAP S/4Hana Pedido de Compra. Pedido 4500000000 em 10/08/2026. Organização 1410. Condição de pagamento 0004. Incoterm em branco. Moeda BRL - Real do Brasil. Data de entrega do cabeçalho 11/08/2026. Local de entrega Av. Ipiranga, 165, São Paulo, SP, BR. Item 10, quantidade 100, preço unitário com 4 casas, valor 10.000,00, entrega 11/08/2026, especificação em branco. Total dos itens 10.000,00. ICMS, IPI, PIS, COFINS, frete e outros custos em 0,00. Valor total 10.000,00. Textos de observação impressos. Solicitado por RICARDO SILVA. Aprovado por em branco e datas ____/____/____.",
       "status": "Passou",
-      "evidence": "Impressão enviada pelo usuário em 23/11/2026, visualização de saída de impressão, documento 1 de 1, sistema DS4 mandante 100."
+      "evidence": "Impressão enviada pelo usuário em 25/11/2026. Arquivo 05_testes/impressao-4500000000.png. Visualização de saída de impressão, documento 1 de 1, sistema DS4."
     }
   ],
   "dumps": [],
@@ -166,7 +166,7 @@
     {
       "id": "CT-01",
       "esperado": "PDF com título SAP S/4HANA PEDIDO DE COMPRA e número 4500000000",
-      "evidencia": "Impressão do pedido 4500000000",
+      "evidencia": "05_testes/impressao-4500000000.png",
       "aderencia": "Sim"
     },
     {

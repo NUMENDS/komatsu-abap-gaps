@@ -188,3 +188,46 @@ detalhes operacionais, incluindo:
 
 Sempre seguir as instruções completas da skill
 durante sua execução.
+
+## Determinação de parâmetros e constantes
+
+Skill obrigatória: `development-parameters`
+
+Durante a elaboração do plano de desenvolvimento,
+o agente deve executar a skill `development-parameters`
+para identificar necessidades de parametrização.
+
+A skill deve ser executada antes da apresentação
+do plano de desenvolvimento para aprovação.
+
+O agente deve:
+
+1. Analisar as regras de negócio da especificação.
+2. Identificar valores potencialmente configuráveis.
+3. Consultar parametrizações existentes, quando possível.
+4. Determinar grupo, processo, constante e parâmetros.
+5. Determinar a estrutura de cadastro e o método ABAP.
+6. Apresentar as propostas que necessitam de aprovação.
+7. Incorporar o resultado ao plano de desenvolvimento
+   e à especificação técnica.
+
+Quando o plano de desenvolvimento for aprovado,
+as parametrizações explicitamente apresentadas
+e aprovadas devem ser consideradas confirmadas.
+
+Durante a implementação, caso seja identificada uma
+nova necessidade de parametrização não prevista
+no plano, executar novamente a skill.
+
+Durante a revisão técnica, executar a skill para
+validar a utilização correta do Development Parameters.
+
+Toda leitura de parametrização desta solução
+deve utilizar exclusivamente a classe
+ZCL_XX_CONSTANTES.
+
+Não realizar cadastros de parâmetros diretamente
+no ambiente SAP através do código ou do agente.
+
+A responsabilidade do agente é determinar, documentar
+e implementar o consumo da parametrização.

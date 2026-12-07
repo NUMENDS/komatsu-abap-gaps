@@ -1,0 +1,26 @@
+{
+  "requerimentos": [
+    {
+      "id": "REQ-001",
+      "descricao": "Gerar os nove arquivos ORDERS do pedido para o Japão e o txt UCHI de forecast, pela tela e pelo job",
+      "modulo": "MM",
+      "tipo_wricef": "I",
+      "complexidade_funcional": 2,
+      "complexidade_desenvolvimento": 2,
+      "estimativa": {
+        "config_spec_doc": 72,
+        "teste_funcional": 32,
+        "desenvolvimento": 64,
+        "teste_tecnico": 24,
+        "esforco_funcional": 104,
+        "esforco_desenvolvimento": 88,
+        "esforco_total": 192
+      }
+    }
+  ],
+  "totais": {
+    "esforco_funcional": 104,
+    "esforco_desenvolvimento": 88,
+    "esforco_total": 192
+  }
+}

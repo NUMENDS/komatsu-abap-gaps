@@ -1,0 +1,88 @@
+{
+  "gap_id": "GAP018",
+  "gap_name": "Formulário de pedido de compras",
+  "request_id": "DS4K900553",
+  "sistema": "KOMATSU_DEV_100 · mandante 100",
+  "modulo": "MM",
+  "projeto": "Komatsu",
+  "desenvolvedor": "Igor Coutinho Checan",
+  "data": "25/11/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "[MM007] EF GAP018 Formulário Pedido de Compras V1.3",
+  "requisitos_lista": "RN-01, RN-02, RN-03, RN-04, RN-05, RN-06, RN-07",
+  "objetivo_paragrafo": "Este documento apresenta a especificação técnica do GAP018 Formulário de pedido de compras (request DS4K900553), responsável por emitir o PDF do pedido de compra nacional no modelo Komatsu, e comprova a aderência à Especificação Funcional [MM007] V1.3.",
+  "problema": "O pedido nacional sai no formulário padrão, sem as seções, os impostos brasileiros e o bloco de aceite usados pela Komatsu.",
+  "resultado_esperado": "Um PDF em português, em uma via, com o número do pedido, o fornecedor, os itens válidos, os impostos, o frete, os outros custos e os textos do modelo. Campo sem informação fica em branco e a emissão não para.",
+  "fluxo": "Mensagem NEU, meio impressão 1\n    ↓\nSAPFM06P (não alterado)\n    ↓\nFormulário ZAFMM_PEDIDO_COMPRA\n    ↓\nInterface ZAFIMM_PEDIDO_COMPRA\n    ↓\nZMMCL_PURCHASE_ORDER_FORM=>BUILD\n    ↓\nPDF do pedido",
+  "visao_geral": "A mensagem de pedido novo, no meio impressão, aponta o formulário ZAFMM_PEDIDO_COMPRA. A interface ZAFIMM_PEDIDO_COMPRA entrega o pedido já recebido do programa de impressão para a classe ZMMCL_PURCHASE_ORDER_FORM. O método BUILD monta cabeçalho, fornecedor, condições, itens, totais, textos e assinatura. O programa SAPFM06P e o formulário MEDRUCK_PO não são alterados. Cada emissão relê o pedido gravado antes de montar o PDF.",
+  "objetos": [
+    {
+      "tipo": "Classe",
+      "objeto": "ZMMCL_PURCHASE_ORDER_FORM",
+      "papel": "Regras do PDF: cabeçalho, itens, impostos, textos e assinatura"
+    },
+    {
+      "tipo": "Interface de formulário",
+      "objeto": "ZAFIMM_PEDIDO_COMPRA",
+      "papel": "Recebe o pedido do programa de impressão e chama BUILD"
+    },
+    {
+      "tipo": "Formulário Adobe",
+      "objeto": "ZAFMM_PEDIDO_COMPRA",
+      "papel": "Layout Komatsu do pedido de compra nacional"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "RN-01",
+      "title": "PDF do pedido novo no meio impressão",
+      "spec": "Ao processar a mensagem de pedido novo no meio impressão, o PDF sai no modelo Komatsu. A classe recebe o pedido e devolve cabeçalho, itens, totais, textos e assinatura para o formulário ZAFMM_PEDIDO_COMPRA.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→BUILD",
+      "code": "METHOD BUILD.\n  DATA lv_plant TYPE werks_d.\n  DATA ls_source TYPE ty_source_header.\n  DATA lt_items TYPE ty_source_items.\n  DATA lt_conditions TYPE ty_conditions.\n\n  ls_source = is_source.\n  lt_items = it_items.\n  lt_conditions = it_conditions.\n  apply_stored_document(\n    CHANGING\n      cs_source = ls_source\n      ct_items = lt_items\n      ct_conditions = lt_conditions ).\n\n  CLEAR: cs_header, ct_items, cs_totals, cs_texts, cs_signature.\n  build_items(\n    EXPORTING\n      iv_purchase_order = ls_source-purchase_order\n      it_items = lt_items\n    CHANGING\n      cs_header = cs_header\n      ct_items = ct_items\n      cv_plant = lv_plant ).\n  build_header(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  read_plant(\n    EXPORTING iv_plant = lv_plant\n    CHANGING  cs_header = cs_header ).\n  build_supplier(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  build_terms(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  build_totals(\n    EXPORTING it_items = lt_items\n              it_conditions = lt_conditions\n              is_tax_codes = is_tax_codes\n              it_excluded = it_excluded\n    CHANGING  cs_totals = cs_totals ).\n  read_texts( CHANGING cs_texts = cs_texts ).\n  build_signature(\n    EXPORTING iv_requested_by = cs_header-purchasing_group_text\n    CHANGING  cs_signature = cs_signature ).\nENDMETHOD."
+    },
+    {
+      "id": "RN-02",
+      "title": "Proposta da mensagem por tipo de pedido",
+      "spec": "A mensagem de pedido novo é proposta na NACE, aplicação EF, mensagem NEU, condição B026, um registro por tipo e sem fornecedor. A request de customizing é DS4K900551. A classe não filtra o tipo de pedido: imprime o pedido que a mensagem já entregou. Fax, EDI e ALE ficam fora desta classe.",
+      "object": "NACE EF / NEU / B026 · ZMMCL_PURCHASE_ORDER_FORM→BUILD",
+      "code": "METHOD BUILD.\n  DATA lv_plant TYPE werks_d.\n  DATA ls_source TYPE ty_source_header.\n  DATA lt_items TYPE ty_source_items.\n  DATA lt_conditions TYPE ty_conditions.\n\n  ls_source = is_source.\n  lt_items = it_items.\n  lt_conditions = it_conditions.\n  apply_stored_document(\n    CHANGING\n      cs_source = ls_source\n      ct_items = lt_items\n      ct_conditions = lt_conditions ).\n\n  CLEAR: cs_header, ct_items, cs_totals, cs_texts, cs_signature.\n  build_items(\n    EXPORTING\n      iv_purchase_order = ls_source-purchase_order\n      it_items = lt_items\n    CHANGING\n      cs_header = cs_header\n      ct_items = ct_items\n      cv_plant = lv_plant ).\n  build_header(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  read_plant(\n    EXPORTING iv_plant = lv_plant\n    CHANGING  cs_header = cs_header ).\n  build_supplier(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  build_terms(\n    EXPORTING is_source = ls_source\n    CHANGING  cs_header = cs_header ).\n  build_totals(\n    EXPORTING it_items = lt_items\n              it_conditions = lt_conditions\n              is_tax_codes = is_tax_codes\n              it_excluded = it_excluded\n    CHANGING  cs_totals = cs_totals ).\n  read_texts( CHANGING cs_texts = cs_texts ).\n  build_signature(\n    EXPORTING iv_requested_by = cs_header-purchasing_group_text\n    CHANGING  cs_signature = cs_signature ).\nENDMETHOD."
+    },
+    {
+      "id": "RN-03",
+      "title": "Cabeçalho, fornecedor e condições",
+      "spec": "Organização com código e descrição. Grupo de compras só com a descrição. Centro só com o nome. Condição de pagamento com o texto em português do limite de dias zero; sem o texto, só o código. Incoterm com a descrição em português e o complemento. E-mail do fornecedor é o e-mail padrão vigente na data do pedido. CNPJ no formato 99.999.999/9999-99.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→BUILD_HEADER, BUILD_TERMS, BUILD_SUPPLIER",
+      "code": "METHOD BUILD_HEADER.\n  cs_header-purchase_order = is_source-purchase_order.\n  cs_header-purchasing_org = join_code_text(\n    iv_code = CONV string( is_source-purchasing_org )\n    iv_text = is_source-purchasing_org_text ).\n  cs_header-purchasing_group_text = is_source-purchasing_group_text.\n  cs_header-purchasing_group_email = is_source-purchasing_group_email.\n  cs_header-plant_name = is_source-plant_name.\n  cs_header-delivery_address = is_source-delivery_address.\nENDMETHOD.\n\nMETHOD BUILD_TERMS.\n  read_payment_terms_text(\n    EXPORTING iv_payment_terms = is_source-payment_terms\n    IMPORTING ev_text = lv_payment_text\n              ev_read = lv_payment_read ).\n  IF lv_payment_read = abap_false.\n    lv_payment_text = is_source-payment_terms_text.\n  ENDIF.\n  cs_header-payment_terms = join_code_text(\n    iv_code = CONV string( is_source-payment_terms )\n    iv_text = lv_payment_text ).\n  cs_header-incoterms = join_code_text(\n    iv_code = CONV string( is_source-incoterms )\n    iv_text = lv_incoterms_text ).\n  cs_header-incoterms_location = is_source-incoterms_location.\n  cs_header-currency = join_code_text(\n    iv_code = CONV string( is_source-currency )\n    iv_text = lv_currency_text ).\nENDMETHOD.\n\nMETHOD BUILD_SUPPLIER.\n  cs_header-tax_number = format_cnpj( is_source-tax_number ).\n  IF is_source-purchase_order_date IS NOT INITIAL.\n    read_email_valid(\n      EXPORTING\n        iv_address_number = lv_address\n        iv_valid_on = is_source-purchase_order_date\n      IMPORTING\n        ev_email = lv_dated_email\n        ev_read = lv_dated_read ).\n    IF lv_dated_read = abap_true.\n      cs_header-supplier_email = lv_dated_email.\n    ENDIF.\n  ENDIF.\nENDMETHOD."
+    },
+    {
+      "id": "RN-04",
+      "title": "Itens, sem item eliminado",
+      "spec": "Item eliminado não é impresso. Uma linha por item, na ordem do item. Preço com 4 casas e valor com 2. A data do item é a menor data de remessa. A data do cabeçalho é a menor entre os itens impressos. Sem texto longo, a especificação fica em branco.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→BUILD_ITEMS",
+      "code": "METHOD BUILD_ITEMS.\n  lt_source = it_items.\n  SORT lt_source BY item.\n\n  LOOP AT lt_source INTO ls_source WHERE deleted = abap_false.\n    ls_item-description = ls_source-short_text.\n    IF iv_purchase_order IS NOT INITIAL.\n      ls_item-specification = read_standard_text(\n        iv_name = CONV tdobname( |{ iv_purchase_order }{ ls_source-item }| )\n        iv_id = c_document_text_id\n        iv_object = c_item_text_object ).\n    ENDIF.\n    IF ls_item-specification IS INITIAL.\n      ls_item-specification = ls_source-long_text.\n    ENDIF.\n    ls_item-quantity = format_amount(\n      iv_amount = ls_source-quantity\n      iv_decimals = ls_source-quantity_decimals ).\n    ls_item-price = format_amount( iv_amount = ls_source-price iv_decimals = 4 ).\n    ls_item-amount = format_amount( iv_amount = ls_source-amount iv_decimals = 2 ).\n    ls_item-delivery_date = format_date( ls_source-delivery_date ).\n    APPEND ls_item TO ct_items.\n\n    IF ls_source-delivery_date IS NOT INITIAL\n       AND ( vl_header_date IS INITIAL OR ls_source-delivery_date < vl_header_date ).\n      vl_header_date = ls_source-delivery_date.\n    ENDIF.\n  ENDLOOP.\n\n  cs_header-document_date = format_date( vl_header_date ).\nENDMETHOD."
+    },
+    {
+      "id": "RN-05",
+      "title": "Impostos, frete, outros custos e totais",
+      "spec": "As linhas de ICMS, IPI, PIS, COFINS, frete e outros custos saem sempre. Condição ausente sai 0,00. Total dos itens é a soma dos itens impressos. Valor total soma itens, impostos, frete e outros custos. Os códigos de condição chegam em is_tax_codes e it_excluded, montados na interface. PB00 e PBXX ficam na lista de exclusão e não entram em outros custos.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→BUILD_TOTALS, FILL_TOTAL_LINE",
+      "code": "METHOD BUILD_TOTALS.\n  LOOP AT it_items INTO ls_source WHERE deleted = abap_false.\n    INSERT ls_source-item INTO TABLE lt_printed.\n    vl_items_total = vl_items_total + ls_source-amount.\n  ENDLOOP.\n\n  ls_icms = sum_condition( it_conditions = it_conditions iv_code = is_tax_codes-icms\n    it_printed = lt_printed it_item_codes = lt_item_codes ).\n  cs_totals-icms = fill_total_line( iv_label = 'ICMS' is_sum = ls_icms\n    iv_show_rate = ls_icms-uniform_rate ).\n  ls_ipi = sum_condition( it_conditions = it_conditions iv_code = is_tax_codes-ipi\n    it_printed = lt_printed it_item_codes = lt_item_codes ).\n  cs_totals-ipi = fill_total_line( iv_label = 'IPI' is_sum = ls_ipi\n    iv_show_rate = ls_ipi-uniform_rate ).\n  ls_pis = sum_condition( it_conditions = it_conditions iv_code = is_tax_codes-pis\n    it_printed = lt_printed it_item_codes = lt_item_codes ).\n  cs_totals-pis = fill_total_line( iv_label = 'PIS' is_sum = ls_pis\n    iv_show_rate = ls_pis-uniform_rate ).\n  ls_cofins = sum_condition( it_conditions = it_conditions iv_code = is_tax_codes-cofins\n    it_printed = lt_printed it_item_codes = lt_item_codes ).\n  cs_totals-cofins = fill_total_line( iv_label = 'COFINS' is_sum = ls_cofins\n    iv_show_rate = ls_cofins-uniform_rate ).\n\n  ls_freight_rate = sum_condition( it_conditions = it_conditions\n    iv_code = is_tax_codes-freight_rate it_printed = lt_printed\n    it_item_codes = lt_item_codes ).\n  ls_freight_amount = sum_condition( it_conditions = it_conditions\n    iv_code = is_tax_codes-freight_amount it_printed = lt_printed\n    it_item_codes = lt_item_codes ).\n  ls_freight-amount = ls_freight_rate-amount + ls_freight_amount-amount.\n  cs_totals-freight = fill_total_line( iv_label = 'FRETE' is_sum = ls_freight\n    iv_show_rate = xsdbool( ls_freight_rate-found = abap_true\n      AND ls_freight_rate-uniform_rate = abap_true )\n    iv_rate = ls_freight_rate-rate iv_has_rate = ls_freight_rate-found ).\n  cs_totals-other_costs = fill_total_line( iv_label = 'OUTROS CUSTOS'\n    is_sum = ls_other iv_show_rate = abap_false iv_has_rate = abap_false ).\n\n  LOOP AT it_conditions INTO ls_condition.\n    READ TABLE it_excluded TRANSPORTING NO FIELDS\n      WITH KEY table_line = ls_condition-condition_code.\n    IF sy-subrc = 0 OR ls_condition-amount IS INITIAL.\n      CONTINUE.\n    ENDIF.\n  ENDLOOP.\n\n  vl_grand = vl_items_total + ls_icms-amount + ls_ipi-amount + ls_pis-amount\n    + ls_cofins-amount + ls_freight-amount + ls_other-amount.\n  cs_totals-items_total = format_amount( iv_amount = vl_items_total iv_decimals = 2 ).\n  cs_totals-grand_total = format_amount( iv_amount = vl_grand iv_decimals = 2 ).\nENDMETHOD.\n\nMETHOD FILL_TOTAL_LINE.\n  rs_line-label = iv_label.\n  IF is_sum-found = abap_false.\n    rs_line-base_amount = format_amount( iv_amount = 0 iv_decimals = 2 ).\n    rs_line-amount = rs_line-base_amount.\n    rs_line-rate = rs_line-base_amount.\n    RETURN.\n  ENDIF.\nENDMETHOD."
+    },
+    {
+      "id": "RN-06",
+      "title": "Textos fixos e bloco de assinatura",
+      "spec": "Os seis textos saem do SO10, nomes ZAFIMM_PED_TXT_01 a ZAFIMM_PED_TXT_06, com fallback para português. Solicitado por é o nome do grupo de compras. Aprovado por e as datas de aprovação e de aceite saem em branco, no formato ____/____/____. O sistema não grava o aceite.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→READ_TEXTS, BUILD_SIGNATURE",
+      "code": "CONSTANTS c_blank_date TYPE string VALUE '____/____/____'.\nCONSTANTS c_text_01 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_01'.\nCONSTANTS c_text_02 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_02'.\nCONSTANTS c_text_03 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_03'.\nCONSTANTS c_text_04 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_04'.\nCONSTANTS c_text_05 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_05'.\nCONSTANTS c_text_06 TYPE tdobname VALUE 'ZAFIMM_PED_TXT_06'.\n\nMETHOD READ_TEXTS.\n  cs_texts-text_01 = read_standard_text( c_text_01 ).\n  cs_texts-text_02 = read_standard_text( c_text_02 ).\n  cs_texts-text_03 = read_standard_text( c_text_03 ).\n  cs_texts-text_04 = read_standard_text( c_text_04 ).\n  cs_texts-text_05 = read_standard_text( c_text_05 ).\n  cs_texts-text_06 = read_standard_text( c_text_06 ).\nENDMETHOD.\n\nMETHOD BUILD_SIGNATURE.\n  cs_signature-requested_by = iv_requested_by.\n  CLEAR cs_signature-approved_by.\n  cs_signature-approval_date = c_blank_date.\n  cs_signature-acceptance_date = c_blank_date.\nENDMETHOD."
+    },
+    {
+      "id": "RN-07",
+      "title": "Uma via, em português, com os dados atuais",
+      "spec": "A emissão é uma via, em português e sem código de barras: isso fica no layout do formulário ZAFMM_PEDIDO_COMPRA. Uma nova emissão mostra os dados atuais do pedido. A classe relê item, preço e valor na CDS liberada I_PurchaseOrderItemAPI01 antes de montar o PDF. Se a leitura falhar, a impressão permanece.",
+      "object": "ZMMCL_PURCHASE_ORDER_FORM→READ_DOCUMENT_ITEMS",
+      "code": "METHOD READ_DOCUMENT_ITEMS.\n  CLEAR: et_items, ev_read.\n  IF iv_purchase_order IS INITIAL.\n    RETURN.\n  ENDIF.\n\n  TRY.\n      SELECT purchaseorderitem, netpriceamount, netamount\n        FROM i_purchaseorderitemapi01\n        WHERE purchaseorder = @iv_purchase_order\n        INTO TABLE @DATA(lt_rows).\n    CATCH cx_sy_open_sql_error.\n      RETURN.\n  ENDTRY.\n  IF lt_rows IS INITIAL.\n    RETURN.\n  ENDIF.\n\n  ev_read = abap_true.\n  LOOP AT lt_rows INTO DATA(ls_row).\n    APPEND VALUE #(\n      item = ls_row-purchaseorderitem\n      price = ls_row-netpriceamount\n      amount = ls_row-netamount ) TO et_items.\n  ENDLOOP.\nENDMETHOD."
+    }
+  ],
+  "divergencias": "A interface Adobe ZAFIMM_PEDIDO_COMPRA não devolve fonte ABAP pelo adt_read_source. O de-para das condições (ICMS BX13, IPI BX23, PIS IPIS, COFINS ICOF, frete FRA1 e FRB1, exclusão de PB00 e PBXX) fica na rotina build_purchase_order dessa interface, fechada em 23/11/2026, e a classe só consome is_tax_codes e it_excluded. O título fixo, a via única e a ausência de código de barras estão no layout do formulário, não na classe."
+}

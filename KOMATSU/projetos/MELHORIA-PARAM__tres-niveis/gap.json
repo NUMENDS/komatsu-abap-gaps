@@ -1,0 +1,16 @@
+{
+  "gap_id": "MELHORIA-PARAM",
+  "slug": "tres-niveis",
+  "cliente": "KOMATSU",
+  "tipo": "melhoria",
+  "sistema_sap": "KOMATSU_DEV_100",
+  "pacote": "ZPKG_CONSTANTES",
+  "request": "DS4K900495",
+  "task": "DS4K900735",
+  "current_stage": 1,
+  "status": "respostas_registradas_plano_nao_aprovado",
+  "spec_path": null,
+  "plano": "01_analise/DEVELOPMENT_PLAN.md",
+  "perguntas": "01_analise/perguntas.md",
+  "nota": "Melhoria do app de parâmetros. Não é um GAP funcional e não passou pelo factory wizard."
+}

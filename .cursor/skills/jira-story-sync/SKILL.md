@@ -39,6 +39,18 @@ card no wizard não é aprovação nem autorização para escrita.
 Todas as interações, perguntas, análises e respostas
 devem ser realizadas em português brasileiro.
 
+### Formato compacto para contexto do agente
+
+Ao resumir listas extensas e uniformes de User Stories
+para análise do agente, usar TOON no contexto temporário
+quando isso reduzir repetição de campos. TOON é apenas
+uma representação de contexto: chamadas de ferramentas
+e APIs do Jira continuam no formato exigido pelo contrato.
+
+O arquivo `jira-reference.json` deve continuar sendo
+JSON válido conforme o schema desta skill. Nunca gravar
+TOON em arquivo `.json` nem alterar o contrato persistido.
+
 ## 2. Regras fundamentais
 
 As seguintes regras são obrigatórias:

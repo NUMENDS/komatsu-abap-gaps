@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "gap": "GAP042",
+  "jira": {
+    "base_url": "https://b2rise.atlassian.net",
+    "epic_key": "KS-78",
+    "epic_id": "63037",
+    "project_key": "KS"
+  },
+  "plan": {
+    "source": "01_analise/DEVELOPMENT_PLAN.md",
+    "fingerprint": "sha256:9453AF492654C8EF4203794F22F397A8C8BA322134D89F6A8F9D2BD8EBA40794",
+    "approved": true
+  },
+  "last_successful_sync_at": "2026-11-27T21:31:30Z",
+  "stories": [
+    {
+      "sync_id": "parametros-deposito-aap-idioma",
+      "issue_key": "KS-209",
+      "summary": "[GAP-42] Cadastrar depósito 3700, tipo AAP e idioma PT na tabela de parâmetros",
+      "plan_reference": "Fora de escopo: valores 3700, AAP e PT ficam fixos. O cadastro posterior é este card.",
+      "last_synced_hash": "sha256:C12F2C2645C5A379E8F7F53C8310D39BAB6231572BCBF9548CAFB30FA3DC73A6"
+    },
+    {
+      "sync_id": "listar-componentes-ordem",
+      "issue_key": "KS-210",
+      "summary": "[GAP-42] Listar os componentes da ordem liberada",
+      "plan_reference": "Seções Entendimento, 3, 6 e 8: coleta e lista",
+      "last_synced_hash": "sha256:D8467607EC3EEE69E9D228FB8BE9FF073AB2D0F1BF5E32D985DFE3F8DED6F7DF"
+    },
+    {
+      "sync_id": "imprimir-etiquetas",
+      "issue_key": "KS-211",
+      "summary": "[GAP-42] Imprimir as etiquetas de separação",
+      "plan_reference": "Seções 2, 6 e 8: ação Imprimir e formulário",
+      "last_synced_hash": "sha256:138E78F80EF5A2CF0C8DA1E9F967604075BAB353A80118AB5778A7997CA60FCD"
+    },
+    {
+      "sync_id": "publicar-app-autorizacoes",
+      "issue_key": "KS-212",
+      "summary": "[GAP-42] Publicar o aplicativo e as autorizações",
+      "plan_reference": "Seções 6 e 8: role, launchpad e autorizações",
+      "last_synced_hash": "sha256:51F173659D1EEC10F9E56967FED5ABDA0C188F7CE8E5222730F3EF61F945FBC4"
+    }
+  ],
+  "conflicts": []
+}

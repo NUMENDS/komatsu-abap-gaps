@@ -22,26 +22,52 @@ Perguntar, e esperar a resposta, antes de escrever o codigo:
 
 Nao inventar o nome. Nao cadastrar a constante no app. Se a resposta for ficar fixo, gravar o literal.
 
+## Nome
+
+Grupo, processo e constante sao identificadores: caixa alta, sem espaco, palavras separadas por `_`.
+
+Grupo: `{MODULO}_PARAMETERS`. O modulo e o codigo SAP (`MM`, `SD`, `FI`). Cabe em 20 caracteres. Exemplo: `MM_PARAMETERS`.
+
+Processo: nome do processo em ingles. Cabe em 40 caracteres. Exemplo: `SUBSEQUENT_DEBIT`.
+
+Constante: o nome que a documentacao funcional ja definiu. Exemplo: `DEBIT_ANT_EMPRESA`. Nao traduzir e nao inventar.
+
 ## Chamada
 
-Valor unico ou lista de valores:
+A instancia nasce com o grupo e o processo. Se essa combinacao nao existir, o construtor levanta `cx_sy_dyn_call_illegal_class`. O nome da constante entra no metodo. Nao inventar grupo, processo nem nome.
 
 ```abap
-DATA(lt_empresas) = zcl_xx_constantes=>get_unicos( i_name = '{NOME}' ).
+DATA(lo_param) = NEW zcl_xx_constantes(
+  i_group   = '{GRUPO}'
+  i_process = '{PROCESSO}' ).
 ```
 
-Intervalo (de/ate):
+Valor unico ou intervalo. Os dois devolvem um range. Usar em `IF ... IN` e no `WHERE ... IN`.
 
 ```abap
-DATA(lt_movimento) = zcl_xx_constantes=>get_intervalos( i_name = '{NOME}' ).
+DATA(lt_empresas) = lo_param->get_range( i_name = '{NOME}' ).
 ```
 
-Os dois devolvem um range. Usar em `IF ... IN` e no `WHERE ... IN`.
+Com `i_split = abap_true`, cada valor do `low` separado por `;` vira uma linha. `i_item_name` filtra o nome do parametro da linha. Sem ele, voltam todas as linhas da constante.
+
+O `get_single` sempre recebe o Parameter Name. Devolve o `low` da primeira linha daquele item.
+
+```abap
+DATA(lv_valor) = lo_param->get_single(
+  i_name      = '{NOME}'
+  i_item_name = '{ITEM}' ).
+```
+
+Se a constante esta ativa:
+
+```abap
+DATA(lv_ativo) = lo_param->is_active( i_name = '{NOME}' ).
+```
 
 Dois parametros na mesma linha:
 
 ```abap
-DATA(lt_composto) = zcl_xx_constantes=>get_compostos( i_name = '{NOME}' ).
+DATA(lt_composto) = lo_param->get_composto( i_name = '{NOME}' ).
 ```
 
-A busca e so pelo nome. Se nao estiver claro se e unico, intervalo ou composto, perguntar junto.
+Se nao estiver claro se e range, valor unico ou composto, perguntar junto.

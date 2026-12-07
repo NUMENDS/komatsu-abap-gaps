@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+
+specVersion: "4.0"
+metadata:
+  name: br.numen.appparametrosdev
+type: application
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        ignoreCertError: true
+        target:
+          url: https://vhkdbds4ci.sap.komatsu.com.br:44300
+          client: '100'
+        app:
+          name: ZUI5_PARAM_DEV
+          description: Parametros de desenvolvimento
+          package: ZPKG_CONSTANTES
+          transport: DS4K900495
+        exclude:
+          - /test/
+          - /localService/

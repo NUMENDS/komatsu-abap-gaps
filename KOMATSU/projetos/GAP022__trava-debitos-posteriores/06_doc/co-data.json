@@ -1,0 +1,115 @@
+{
+  "gap_id": "GAP-022",
+  "gap_name": "Trava de débitos posteriores",
+  "request_id": "DS4K900503",
+  "pacote": "Z001",
+  "origem_destino": "DS4 → qualidade → produção",
+  "modulo": "MM",
+  "projeto": "Komatsu",
+  "janela": "A confirmar",
+  "resp_tecnico": "Ronald Guedes",
+  "resp_funcional": "Edson Rodrigues",
+  "resp_basis": "A confirmar",
+  "status": "Planejado",
+  "versao": "1.0",
+  "ef": "[MM006] EF GAP 022 — Trava de débitos posteriores",
+  "objetivo_paragrafo": "Este plano descreve a implantação do GAP-022 (request DS4K900503), que trava o débito posterior quando a empresa da fatura está no range da constante DEBIT_ANT_EMPRESA e o mês e o ano diferem da entrada da mercadoria. Depois do transporte é obrigatório cadastrar essa constante no app de parâmetros do mandante de destino, no grupo MM_PARAMETERS e no processo SUBSEQUENT_DEBIT. Sem o cadastro, a trava não se aplica.",
+  "escopo_producao": "Importar a implementação da BAdI INVOICE_UPDATE e, no mandante de destino, cadastrar no app de parâmetros a constante DEBIT_ANT_EMPRESA com a empresa B002.",
+  "criterio_sucesso": "Objetos ativos, constante DEBIT_ANT_EMPRESA cadastrada com a empresa B002, e o débito posterior fora do período da entrada bloqueado só para empresa do range.",
+  "freeze": "Sem alteração paralela na request DS4K900503 durante a janela.",
+  "sequencia": "Importar a request de workbench e, em seguida, cadastrar a constante no app de parâmetros do mandante de destino.",
+  "pos_transporte": "No app de parâmetros, grupo MM_PARAMETERS, processo SUBSEQUENT_DEBIT, constante DEBIT_ANT_EMPRESA ativa. Uma linha de intervalo com Parameter name BUKRS, SIGN I, OPTION EQ e LOW B002. A carga de tabela não se aplica: o dado é manual e por mandante.",
+  "rollback_gatilho": "Falha de importação ou smoke da MIRO.",
+  "rollback_procedimento": "Reverter a request DS4K900503. A constante cadastrada pode permanecer: sem a implementação ela não é lida.",
+  "rollback_owner": "Basis",
+  "rollback_tempo": "30 min",
+  "decisao": "GO pendente da janela e do cadastro da constante DEBIT_ANT_EMPRESA",
+  "pendencias": "Cadastrar DEBIT_ANT_EMPRESA no grupo MM_PARAMETERS, processo SUBSEQUENT_DEBIT, intervalo Parameter name BUKRS, SIGN I, OPTION EQ e LOW B002, no mandante de destino. A mensagem ZMM 001 ainda não está na request e o método dispara MESSAGE e001(zmm). Janela a confirmar.",
+  "objetos": [
+    {
+      "tipo": "CLAS",
+      "objeto": "ZCL_IM_IM_INVOICE_UPDATE",
+      "descricao": "CHANGE_AT_SAVE lê o range DEBIT_ANT_EMPRESA e compara o período com MKPF.",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "SXCI",
+      "objeto": "ZIM_INVOICE_UPDATE",
+      "descricao": "Implementação da BAdI INVOICE_UPDATE.",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "ENHO",
+      "objeto": "ZBADI_INVOICE",
+      "descricao": "Enhancement da BAdI no salvamento da MIRO.",
+      "acao": "Importar"
+    }
+  ],
+  "transportes": [
+    {
+      "ordem": "1",
+      "request": "DS4K900503",
+      "tipo": "Workbench",
+      "descricao": "GAP-022 - Débitos Posteriores. Tarefa DS4K900504, mandante 100.",
+      "destino": "Produção"
+    }
+  ],
+  "activities": [
+    {
+      "id": "CO-01",
+      "title": "Importar a request DS4K900503",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "Produção",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Log de importação da request sem erro."
+    },
+    {
+      "id": "CO-02",
+      "title": "Cadastrar a constante DEBIT_ANT_EMPRESA",
+      "quando": "T-0",
+      "owner": "Funcional",
+      "ambiente": "Produção",
+      "tool": "App de parâmetros",
+      "status": "Pendente",
+      "evidence": "Grupo MM_PARAMETERS, processo SUBSEQUENT_DEBIT, constante DEBIT_ANT_EMPRESA ativa. Intervalo Parameter name BUKRS, SIGN I, OPTION EQ, LOW B002. Sem este cadastro a trava não se aplica."
+    },
+    {
+      "id": "CO-03",
+      "title": "Smoke da MIRO",
+      "quando": "T+0",
+      "owner": "Funcional",
+      "ambiente": "Produção",
+      "tool": "MIRO",
+      "status": "Pendente",
+      "evidence": "Empresa B002 com débito posterior fora do período bloqueia. Empresa fora do range grava."
+    }
+  ],
+  "copies": [
+    {
+      "origem": "Não se aplica",
+      "destino": "Não se aplica",
+      "where_clause": "Cadastro manual no app de parâmetros: grupo MM_PARAMETERS, processo SUBSEQUENT_DEBIT, constante DEBIT_ANT_EMPRESA, Parameter name BUKRS, LOW B002",
+      "operacao": "Não copiar tabela",
+      "linhas": "—"
+    }
+  ],
+  "checks": [
+    {
+      "check": "Objetos da request conferidos",
+      "evidencia": "E071 da DS4K900504: CLAS, SXCI e ENHO",
+      "ok": "Sim"
+    },
+    {
+      "check": "Constante DEBIT_ANT_EMPRESA com B002",
+      "evidencia": "App de parâmetros: MM_PARAMETERS / SUBSEQUENT_DEBIT / BUKRS / LOW B002",
+      "ok": "Pendente"
+    },
+    {
+      "check": "Smoke da MIRO",
+      "evidencia": "Débito posterior da empresa do range",
+      "ok": "Pendente"
+    }
+  ]
+}

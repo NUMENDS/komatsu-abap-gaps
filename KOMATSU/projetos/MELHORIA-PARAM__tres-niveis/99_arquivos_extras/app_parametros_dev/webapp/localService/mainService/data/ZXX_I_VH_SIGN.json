@@ -1,0 +1,10 @@
+[
+  {
+    "Sign": "I",
+    "Description": "Delimitação de área incluída (inclusivo)"
+  },
+  {
+    "Sign": "E",
+    "Description": "Delimitação de área excluída (exclusivo)"
+  }
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "Opti": "EQ",
+    "Description": "igual"
+  },
+  {
+    "Opti": "LE",
+    "Description": "menor ou igual"
+  },
+  {
+    "Opti": "GE",
+    "Description": "maior ou igual"
+  },
+  {
+    "Opti": "NE",
+    "Description": "diferente"
+  },
+  {
+    "Opti": "GT",
+    "Description": "maior"
+  },
+  {
+    "Opti": "LT",
+    "Description": "menor"
+  },
+  {
+    "Opti": "CP",
+    "Description": "contém o modelo"
+  },
+  {
+    "Opti": "BT",
+    "Description": "entre ... e ..."
+  },
+  {
+    "Opti": "NB",
+    "Description": "não entre ... e ..."
+  },
+  {
+    "Opti": "NP",
+    "Description": "não contém o modelo"
+  }
+]

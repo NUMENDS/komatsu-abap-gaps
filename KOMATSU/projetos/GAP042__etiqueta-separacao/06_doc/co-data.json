@@ -1,0 +1,126 @@
+{
+  "gap_id": "GAP042",
+  "gap_name": "Etiqueta de separação",
+  "request_id": "DS4K900663 e DS4K900665",
+  "pacote": "ZPKG_T3_EWM_PSA_LABEL",
+  "origem_destino": "DS4 → QAS",
+  "modulo": "EWM",
+  "projeto": "Komatsu",
+  "janela": "A combinar com Basis",
+  "resp_tecnico": "Igor Checan",
+  "resp_funcional": "Funcional EWM",
+  "resp_basis": "Basis",
+  "status": "Planejado",
+  "versao": "1.2",
+  "ef": "EWM002 GAP042 · EF v16",
+  "objetivo_paragrafo": "Este plano descreve a entrada da etiqueta de separação no QAS. A request de workbench DS4K900663 leva os objetos do pacote ZPKG_T3_EWM_PSA_LABEL. A DS4K900665 leva os catálogos. Ordem de liberação: a DS4K900663 tem que chegar ao QAS antes da DS4K900665 ou junto com ela, porque a função depende dos catálogos. Em cada sistema destino o binding OData V4 ZEWM_UI_ETQ_SEP_O4 precisa ser publicado de novo: a publicação feita no cliente 100 não viaja com o transporte. Depósito, tipo de destino e idioma não viajam no código: são cadastrados no app de parâmetros de cada cliente.",
+  "escopo_producao": "App ZUI5_ETQ_SEP, serviço OData V4 ZEWM_UI_ETQ_SEP_O4, formulário ZAFEWM_ETQ_DADOS, ajuda de pesquisa da impressora e as classes de coleta e impressão. A solução só lê ordem, componente e posições e imprime a etiqueta.",
+  "criterio_sucesso": "As duas requests importadas na ordem correta, objetos ativos, serviço OData V4 publicado no QAS, constantes do processo PICKING_LABEL cadastradas no cliente e app abrindo a lista pelo catálogo.",
+  "freeze": "Sem alteração paralela no pacote ZPKG_T3_EWM_PSA_LABEL durante a janela.",
+  "sequencia": "Ordem de liberação no QAS: importar a DS4K900663 antes da DS4K900665, ou as duas na mesma fila com a 663 na frente. A 665 não entra sozinha. A função depende dos catálogos. Depois da importação, publicar o serviço OData V4 no cliente destino e cadastrar as constantes antes do smoke.",
+  "pos_transporte": "Publicar o binding ZEWM_UI_ETQ_SEP_O4 na transação /IWFND/V4_ADMIN, versão 0001, OData V4 UI. Conferir o nó ICF do app ZUI5_ETQ_SEP. A role já foi criada e viaja na DS4K900665, com os catálogos. Não há criação manual da role no destino. As constantes são cadastro de cliente e não viajam nas requests.",
+  "rollback_gatilho": "Falha na importação, DS4K900665 importada sem a DS4K900663, serviço OData V4 sem publicar ou app sem abrir a lista.",
+  "rollback_procedimento": "Despublicar o grupo de serviço ZEWM_UI_ETQ_SEP no destino. Reverter primeiro a DS4K900665 e, em seguida, a DS4K900663 no STMS. O app deixa de ser chamado enquanto o serviço estiver despublicado.",
+  "rollback_owner": "Basis",
+  "rollback_tempo": "30 min",
+  "decisao": "GO pendente da janela no QAS",
+  "pendencias": "Janela no QAS a combinar. SID de produção a combinar. Cadastro manual das constantes no app de parâmetros de cada cliente destino.",
+  "objetos": [
+    { "tipo": "SUSH", "objeto": "ZEWM_UI_ETQ_SEP_O4", "descricao": "Default de autorização do binding", "acao": "Importar" },
+    { "tipo": "SFPF", "objeto": "ZAFEWM_ETQ_DADOS", "descricao": "Formulário Adobe da etiqueta de picking", "acao": "Importar" },
+    { "tipo": "SFPI", "objeto": "ZAFIEWM_ETQ_DADOS", "descricao": "Interface do formulário", "acao": "Importar" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP", "descricao": "Ação imprimir da etiqueta", "acao": "Importar" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP_DADOS", "descricao": "Coleta dos dados da etiqueta", "acao": "Importar" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP_QUERY", "descricao": "Query da lista", "acao": "Importar" },
+    { "tipo": "CLAS", "objeto": "ZEWMCL_ETQ_SEP_TEXTO", "descricao": "Textos da lista em português, inglês e espanhol", "acao": "Importar" },
+    { "tipo": "MSAG", "objeto": "ZEWMM_ETQ_SEP", "descricao": "Classe de mensagens", "acao": "Importar" },
+    { "tipo": "TABL", "objeto": "ZEWMS_ETQ_SEP", "descricao": "Estrutura da etiqueta", "acao": "Importar" },
+    { "tipo": "TTYP", "objeto": "ZEWMT_ETQ_SEP", "descricao": "Tipo de tabela das etiquetas", "acao": "Importar" },
+    { "tipo": "DDLS", "objeto": "ZEWM_C_ETQ_SEP", "descricao": "Entidade da lista", "acao": "Importar" },
+    { "tipo": "BDEF", "objeto": "ZEWM_C_ETQ_SEP", "descricao": "Comportamento da ação imprimir", "acao": "Importar" },
+    { "tipo": "DDLS", "objeto": "ZEWM_I_ETQ_SEP_PRINT", "descricao": "Parâmetros da impressão", "acao": "Importar" },
+    { "tipo": "DDLS", "objeto": "ZEWM_I_ETQ_SEP_PRN", "descricao": "Ajuda de pesquisa da impressora", "acao": "Importar" },
+    { "tipo": "SRVD", "objeto": "ZEWM_UI_ETQ_SEP", "descricao": "Definição do serviço", "acao": "Importar" },
+    { "tipo": "SRVB", "objeto": "ZEWM_UI_ETQ_SEP_O4", "descricao": "Binding OData V4 UI", "acao": "Importar e publicar" },
+    { "tipo": "WAPA", "objeto": "ZUI5_ETQ_SEP", "descricao": "App Fiori da etiqueta", "acao": "Importar" },
+    { "tipo": "SICF", "objeto": "ZUI5_ETQ_SEP", "descricao": "Nó ICF do app (4SYHDG1LJB52DAKB11MPN5S07)", "acao": "Importar" },
+    { "tipo": "SICF", "objeto": "ZUI5_ETQ_SEP", "descricao": "Nó ICF do app (907RM5PM0WS1BRG2HAYGJYC1N)", "acao": "Importar" }
+  ],
+  "transportes": [
+    {
+      "ordem": "1",
+      "request": "DS4K900663",
+      "tipo": "Workbench",
+      "descricao": "Pacote ZPKG_T3_EWM_PSA_LABEL. Entra no QAS antes da 665, ou na mesma importação.",
+      "destino": "QAS"
+    },
+    {
+      "ordem": "2",
+      "request": "DS4K900665",
+      "tipo": "Customizing",
+      "descricao": "Catálogos e a role já criada. A função depende dos catálogos. Não importar sem a 663 já no QAS, ou junto com ela.",
+      "destino": "QAS"
+    }
+  ],
+  "activities": [
+    {
+      "id": "CO-01",
+      "title": "Importar a request de workbench",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "QAS",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Importar a DS4K900663 no QAS antes da DS4K900665, ou as duas na mesma fila com a 663 na frente. Conferir os 19 objetos do pacote ZPKG_T3_EWM_PSA_LABEL ativos no destino."
+    },
+    {
+      "id": "CO-02",
+      "title": "Importar os catálogos",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "QAS",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Importar a DS4K900665 só depois da DS4K900663 estar no QAS, ou junto com ela. A request leva os catálogos e a role já criada. A função depende dos catálogos. A 665 não pode chegar sozinha."
+    },
+    {
+      "id": "CO-03",
+      "title": "Publicar o serviço OData V4",
+      "quando": "T+0",
+      "owner": "Basis",
+      "ambiente": "Cliente do QAS",
+      "tool": "/IWFND/V4_ADMIN",
+      "status": "Pendente",
+      "evidence": "A publicação do DEV não viaja. Publicar o binding ZEWM_UI_ETQ_SEP_O4 (serviço ZEWM_UI_ETQ_SEP, versão 0001, OData V4 UI). Escopo OAuth permanece desmarcado. Serviço esperado: /sap/opu/odata4/sap/zewm_ui_etq_sep_o4/srvd/sap/zewm_ui_etq_sep/0001/. Conferir o nó ICF /sap/bc/ui5_ui5/sap/zui5_etq_sep ativo."
+    },
+    {
+      "id": "CO-04",
+      "title": "Cadastrar as constantes da etiqueta",
+      "quando": "T+0",
+      "owner": "Funcional EWM",
+      "ambiente": "Cliente do QAS",
+      "tool": "App de parâmetros",
+      "status": "Pendente",
+      "evidence": "Cadastro manual no app de parâmetros do cliente destino. No DEV o app é ZUI5_PARAM_DEV. Não viaja na DS4K900663 nem na DS4K900665. Não copiar o cadastro de teste do cliente 100. Grupo EWM_PARAMETERS, descrição Gestão de Armazéns: usar o grupo se ele já existir, sem criar outro. Processo PICKING_LABEL, descrição Etiqueta de separação. Três constantes ativas, cada uma com uma linha de intervalo SIGN I e OPTION EQ. WAREHOUSE, descrição Depósito da etiqueta, parâmetro LGNUM, LOW 3700. DEST_STORAGE_TYPE, descrição Tipo de depósito de destino, parâmetro LGTYP, LOW AAP. DESCRIPTION_LANGUAGE, descrição Idioma da descrição, parâmetro SPRAS, LOW P. Sem o depósito ativo e preenchido, a lista não monta. Sem o tipo, o campo de destino da etiqueta fica em branco. Sem o idioma, as descrições ficam em branco. Repetir o mesmo cadastro em cada cliente de QAS e de produção."
+    },
+    {
+      "id": "CO-05",
+      "title": "Smoke da lista",
+      "quando": "T+0",
+      "owner": "Técnico",
+      "ambiente": "QAS",
+      "tool": "App ZUI5_ETQ_SEP",
+      "status": "Pendente",
+      "evidence": "Abrir o app pelo catálogo, filtrar uma ordem liberada com área de abastecimento e conferir a lista e a impressão para o spool. O smoke só vale depois das constantes do CO-04."
+    }
+  ],
+  "copies": [],
+  "checks": [
+    { "check": "Objetos no pacote conferidos", "evidencia": "adt_list_package_objects: 19 objetos", "ok": "Sim" },
+    { "check": "DS4K900663 no QAS antes da DS4K900665, ou junto", "evidencia": "STMS", "ok": "Pendente" },
+    { "check": "Serviço OData V4 publicado no destino", "evidencia": "/IWFND/V4_ADMIN", "ok": "Pendente" },
+    { "check": "Constantes PICKING_LABEL no cliente destino", "evidencia": "App de parâmetros", "ok": "Pendente" },
+    { "check": "Smoke pós-import", "evidencia": "App ZUI5_ETQ_SEP", "ok": "Pendente" },
+    { "check": "GAP encerrado", "evidencia": "factory_orchestrator close", "ok": "Pendente" }
+  ]
+}
