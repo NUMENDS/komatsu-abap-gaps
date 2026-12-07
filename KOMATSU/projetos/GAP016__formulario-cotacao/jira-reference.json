@@ -9,10 +9,10 @@
   },
   "plan": {
     "source": "KOMATSU/projetos/GAP016__formulario-cotacao/01_analise/DEVELOPMENT_PLAN.md",
-    "fingerprint": "sha256:f68241d0d78f83bc941e535231e87ea3a071cd18ffcda99a8cf873a84014273c",
+    "fingerprint": "sha256:446b4fdd2fb7b2da74277bf3474bbc8201eee22b659c6c26632d7642f6a5ef59",
     "approved": true
   },
-  "last_successful_sync_at": "2026-12-07T12:32:00Z",
+  "last_successful_sync_at": "2026-12-07T16:51:00Z",
   "stories": [
     {
       "sync_id": "formulario-saida-cotacao",

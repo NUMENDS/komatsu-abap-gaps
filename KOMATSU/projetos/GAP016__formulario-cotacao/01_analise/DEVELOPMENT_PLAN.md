@@ -1,6 +1,6 @@
 # Plano de desenvolvimento — GAP016 Formulário de cotação
 
-Status: aprovado em 2026-12-07 pelo botão do wizard. Épico KS-5. Request DS4K900276. Nenhum objeto SAP foi criado.
+Status: aprovado em 2026-12-07 pelo botão do wizard. Épico KS-5. Request DS4K900803. Nenhum objeto SAP foi criado.
 
 Tipo: desenvolvimento novo. A EF pede um formulário Adobe que ainda não existe e declara que `ZMM_AF_FORMCOT`, `MM_PUR_RFQ_INTERNAL` e `MM_PUR_RFQ_INTERNAL_NOSUPPLIER` ficam fora (F-10).
 
@@ -77,7 +77,7 @@ Nomes livres no `TADIR`:
 | `ZMMS_RFQ_EXTERNAL` | Formulário Adobe | 3 | `ZPKG_T3_MM_RFQ` | PDF das regras RN-01 a RN-06 |
 | `ZMMM_RFQ` | Classe de mensagem | 3 | `ZPKG_T3_MM_RFQ` | M-01, número 001 |
 
-Request: DS4K900276.
+Request: DS4K900803.
 
 Não alterar `ZMM_AF_FORMCOT`, `MM_PUR_RFQ_INTERNAL` nem `MM_PUR_RFQ_INTERNAL_NOSUPPLIER`.
 

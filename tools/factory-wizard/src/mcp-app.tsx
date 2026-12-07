@@ -1,7 +1,7 @@
 import { useApp } from "@modelcontextprotocol/ext-apps/react";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { StrictMode, useMemo, useRef, useState } from "react";
-import type { CSSProperties, DragEvent } from "react";
+import type { CSSProperties, DragEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
 type Question = {
@@ -119,6 +119,42 @@ type ThemeColors = {
   success: string;
   warning: string;
 };
+
+const ANALYSIS_DRAFT_STORAGE_PREFIX = "komatsu-factory-wizard:analysis-draft:";
+
+function analysisDraftStorageKey(gapId: string | null): string {
+  return `${ANALYSIS_DRAFT_STORAGE_PREFIX}${encodeURIComponent(gapId ?? "new")}`;
+}
+
+function readAnalysisDraft(gapId: string | null): Record<string, string> {
+  try {
+    const serialized = window.localStorage.getItem(analysisDraftStorageKey(gapId));
+    if (!serialized) return {};
+    const value: unknown = JSON.parse(serialized);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    );
+  } catch {
+    return {};
+  }
+}
+
+function writeAnalysisDraft(gapId: string | null, answers: Record<string, string>): void {
+  try {
+    window.localStorage.setItem(analysisDraftStorageKey(gapId), JSON.stringify(answers));
+  } catch {
+    // The host may disable browser storage; in-memory form state still works for this render.
+  }
+}
+
+function clearAnalysisDraft(gapId: string | null): void {
+  try {
+    window.localStorage.removeItem(analysisDraftStorageKey(gapId));
+  } catch {
+    // The host may disable browser storage.
+  }
+}
 
 function decodeWizardState(result: CallToolResult): WizardState | null {
   let value: unknown = result.structuredContent;
@@ -262,15 +298,21 @@ function FactoryWizard() {
           setSelectedEpicKey(indicatedEpic.key);
         }
         const destination = pendingDestination.current;
+        const persistedAnswers = nextState.workflow.answers ?? {};
+        let analysisDraft = readAnalysisDraft(nextState.selectedGapId);
+        if (Object.entries(analysisDraft).every(([id, answer]) => persistedAnswers[id] === answer)) {
+          clearAnalysisDraft(nextState.selectedGapId);
+          analysisDraft = {};
+        }
         if (destination === "answers-saved") {
-          const persistedAnswers = nextState.workflow.answers ?? {};
           setAnswers(persistedAnswers);
           setSavedAnswers(persistedAnswers);
+          clearAnalysisDraft(nextState.selectedGapId);
         } else if (lastGapId.current === nextState.selectedGapId) {
-          setAnswers((current) => ({ ...nextState.workflow.answers, ...current }));
+          setAnswers((current) => ({ ...persistedAnswers, ...analysisDraft, ...current }));
+          setSavedAnswers(persistedAnswers);
         } else {
-          const persistedAnswers = nextState.workflow.answers ?? {};
-          setAnswers(persistedAnswers);
+          setAnswers({ ...persistedAnswers, ...analysisDraft });
           setSavedAnswers(persistedAnswers);
         }
         lastGapId.current = nextState.selectedGapId;
@@ -320,6 +362,12 @@ function FactoryWizard() {
   const answersDirty = Object.keys({ ...savedAnswers, ...answers }).some(
     (key) => (answers[key] ?? "") !== (savedAnswers[key] ?? "")
   );
+
+  function updateAnswer(questionId: string, value: string) {
+    const nextAnswers = { ...answers, [questionId]: value };
+    setAnswers(nextAnswers);
+    writeAnalysisDraft(selectedGapId || null, nextAnswers);
+  }
 
   const jiraEpics = (state?.workflow.jiraEpics ?? state?.workflow.jiraCards ?? [])
     .filter((item) => isEpic(item.issueType));
@@ -384,7 +432,7 @@ function FactoryWizard() {
       setSelectedGapId(selectedGap.gapId);
       setWorkMode("continue");
       const persistedAnswers = nextState.workflow.answers ?? {};
-      setAnswers(persistedAnswers);
+      setAnswers({ ...persistedAnswers, ...readAnalysisDraft(selectedGap.gapId) });
       setSavedAnswers(persistedAnswers);
       lastGapId.current = selectedGap.gapId;
       setScreen(restoredScreen(nextState));
@@ -799,15 +847,15 @@ function FactoryWizard() {
                 {state.workflow.questions.map((question, index) => <div key={question.id} style={styles.questionBlock}>
                 <label style={styles.label} htmlFor={`answer-${question.id}`}>{index + 1}. {capitalizeInitial(question.label)}{question.required && <span style={{ color: colors.danger }}> *</span>}</label>
                 {question.details && <p style={{ ...styles.help, color: colors.muted, whiteSpace: "pre-wrap" }}>{capitalizeInitial(question.details)}</p>}
-                {question.kind === "select" ? <select id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers({ ...answers, [question.id]: event.target.value }); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }}><option value="">Selecione uma resposta</option>{question.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select>
-                  : question.kind === "boolean" ? <select id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers({ ...answers, [question.id]: event.target.value }); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }}><option value="">Selecione</option><option value="sim">Sim</option><option value="não">Não</option></select>
-                    : question.kind === "text" ? <input id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers({ ...answers, [question.id]: event.target.value }); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
-                      : <textarea id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { setAnswers({ ...answers, [question.id]: event.target.value }); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} placeholder="Responda com a informação confirmada. Se ainda não foi definida, informe isso." style={{ ...styles.textarea, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />}
+                {question.kind === "select" ? <select id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { updateAnswer(question.id, event.target.value); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }}><option value="">Selecione uma resposta</option>{question.options?.map((option) => <option key={option} value={option}>{option}</option>)}</select>
+                  : question.kind === "boolean" ? <select id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { updateAnswer(question.id, event.target.value); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }}><option value="">Selecione</option><option value="sim">Sim</option><option value="não">Não</option></select>
+                    : question.kind === "text" ? <input id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { updateAnswer(question.id, event.target.value); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} style={{ ...styles.input, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
+                      : <textarea id={`answer-${question.id}`} value={answers[question.id] ?? ""} onChange={(event) => { updateAnswer(question.id, event.target.value); setFieldErrors({ ...fieldErrors, [question.id]: "" }); }} placeholder="Responda com a informação confirmada. Se ainda não foi definida, informe isso." style={{ ...styles.textarea, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />}
                 {fieldErrors[question.id] && <FieldError message={fieldErrors[question.id]} colors={colors} />}
               </div>)}
               {Object.entries(answers).filter(([id]) => !state.workflow.questions.some((question) => question.id === id)).map(([id, answer], index) => <div key={id} style={styles.questionBlock}>
                 <label style={styles.label} htmlFor={`answer-${id}`}>{state.workflow.questions.length + index + 1}. {id.replaceAll("_", " ")}</label>
-                <textarea id={`answer-${id}`} value={answer} onChange={(event) => setAnswers({ ...answers, [id]: event.target.value })} style={{ ...styles.textarea, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
+                <textarea id={`answer-${id}`} value={answer} onChange={(event) => updateAnswer(id, event.target.value)} style={{ ...styles.textarea, background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
               </div>)}
             </section>
             {answersDirty ? <button type="button" disabled={busy || waitingForAgent} onClick={submitAnswers} style={{ ...styles.primaryButton, background: colors.accent, color: colors.accentText }}>{busy ? "Salvando respostas…" : "Salvar alterações e continuar"}</button> : <>
@@ -918,15 +966,132 @@ function FieldError({ message, colors }: { message: string; colors: ThemeColors 
 
 function MarkdownPreview({ markdown, colors }: { markdown: string; colors: ThemeColors }) {
   if (!markdown.trim()) return null;
-  const blocks: Array<{ type: "heading" | "paragraph" | "bullet"; text: string }> = [];
-  for (const line of markdown.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    if (trimmed.startsWith("#")) blocks.push({ type: "heading", text: trimmed.replace(/^#+\s*/, "") });
-    else if (/^[-*]\s+/.test(trimmed)) blocks.push({ type: "bullet", text: trimmed.replace(/^[-*]\s+/, "") });
-    else if (!/^(Fonte:|Fonte\s*:)/i.test(trimmed)) blocks.push({ type: "paragraph", text: trimmed });
+  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  const blocks: ReactNode[] = [];
+  let index = 0;
+
+  while (index < lines.length) {
+    const line = lines[index].trim();
+    if (!line || /^(Fonte:|Fonte\s*:)/i.test(line)) {
+      index += 1;
+      continue;
+    }
+
+    const fence = line.match(/^(```+|~~~+)/);
+    if (fence) {
+      const codeLines: string[] = [];
+      index += 1;
+      while (index < lines.length && !lines[index].trim().startsWith(fence[1].slice(0, 3))) {
+        codeLines.push(lines[index]);
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      blocks.push(<pre key={`code-${blocks.length}`} style={{ ...styles.markdownCode, background: colors.surface, borderColor: colors.border }}><code>{codeLines.join("\n")}</code></pre>);
+      continue;
+    }
+
+    const heading = line.match(/^(#{1,6})\s+(.+)$/);
+    if (heading) {
+      const level = heading[1].length;
+      const HeadingTag = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+      blocks.push(<HeadingTag key={`heading-${blocks.length}`} style={{ ...styles.planHeading, fontSize: level === 1 ? 26 : level === 2 ? 22 : level === 3 ? 19 : 17, color: level <= 2 ? colors.text : colors.muted }}>{renderInlineMarkdown(heading[2], colors)}</HeadingTag>);
+      index += 1;
+      continue;
+    }
+
+    if (/^(?:[-*_]\s*){3,}$/.test(line)) {
+      blocks.push(<hr key={`rule-${blocks.length}`} style={{ border: 0, borderTop: `1px solid ${colors.border}`, margin: "16px 0" }} />);
+      index += 1;
+      continue;
+    }
+
+    if (index + 1 < lines.length && line.includes("|") && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[index + 1])) {
+      const headers = splitMarkdownTableRow(line);
+      const alignments = splitMarkdownTableRow(lines[index + 1]).map((cell): "left" | "center" | "right" =>
+        cell.startsWith(":") && cell.endsWith(":") ? "center" : cell.endsWith(":") ? "right" : "left"
+      );
+      const rows: string[][] = [];
+      index += 2;
+      while (index < lines.length && lines[index].trim().includes("|")) {
+        rows.push(splitMarkdownTableRow(lines[index]));
+        index += 1;
+      }
+      blocks.push(<div key={`table-${blocks.length}`} style={styles.markdownTableWrap}><table style={{ ...styles.markdownTable, borderColor: colors.border }}><thead><tr>{headers.map((cell, cellIndex) => <th key={cellIndex} style={{ ...styles.markdownCell, background: colors.surface, borderColor: colors.border, textAlign: alignments[cellIndex] }}>{renderInlineMarkdown(cell, colors)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{headers.map((_header, cellIndex) => <td key={cellIndex} style={{ ...styles.markdownCell, borderColor: colors.border, textAlign: alignments[cellIndex] }}>{renderInlineMarkdown(row[cellIndex] ?? "", colors)}</td>)}</tr>)}</tbody></table></div>);
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      const quoteLines: string[] = [];
+      while (index < lines.length && /^\s*>/.test(lines[index])) {
+        quoteLines.push(lines[index].replace(/^\s*>\s?/, ""));
+        index += 1;
+      }
+      blocks.push(<blockquote key={`quote-${blocks.length}`} style={{ ...styles.markdownQuote, borderColor: colors.accent, color: colors.muted }}>{renderInlineMarkdown(quoteLines.join(" "), colors)}</blockquote>);
+      continue;
+    }
+
+    const unorderedItem = line.match(/^[-*+]\s+(.*)$/);
+    const orderedItem = line.match(/^\d+[.)]\s+(.*)$/);
+    if (unorderedItem || orderedItem) {
+      const ordered = Boolean(orderedItem);
+      const items: Array<{ text: string; checked?: boolean }> = [];
+      while (index < lines.length) {
+        const current = lines[index].trim();
+        const item = ordered ? current.match(/^\d+[.)]\s+(.*)$/) : current.match(/^[-*+]\s+(.*)$/);
+        if (!item) break;
+        const task = item[1].match(/^\[([ xX])\]\s+(.*)$/);
+        items.push({ text: task ? task[2] : item[1], checked: task ? task[1].toLowerCase() === "x" : undefined });
+        index += 1;
+      }
+      const ListTag = ordered ? "ol" : "ul";
+      blocks.push(<ListTag key={`list-${blocks.length}`} style={styles.markdownList}>{items.map((item, itemIndex) => <li key={itemIndex}>{item.checked !== undefined && <input type="checkbox" checked={item.checked} readOnly aria-label={item.checked ? "Concluído" : "Pendente"} style={{ marginRight: 8, accentColor: colors.accent }} />}{renderInlineMarkdown(item.text, colors)}</li>)}</ListTag>);
+      continue;
+    }
+
+    const paragraphLines = [line];
+    index += 1;
+    while (index < lines.length && lines[index].trim() && !isMarkdownBlockStart(lines, index)) {
+      paragraphLines.push(lines[index].trim());
+      index += 1;
+    }
+    blocks.push(<p key={`paragraph-${blocks.length}`} style={styles.planParagraph}>{renderInlineMarkdown(paragraphLines.join(" "), colors)}</p>);
   }
-  return <div style={{ ...styles.markdown, background: colors.surfaceRaised, borderColor: colors.border }}>{blocks.map((block, index) => block.type === "heading" ? <h3 key={index} style={styles.planHeading}>{block.text}</h3> : block.type === "bullet" ? <p key={index} style={styles.planBullet}>• {block.text}</p> : <p key={index} style={styles.planParagraph}>{block.text}</p>)}</div>;
+
+  return <div style={{ ...styles.markdown, background: colors.surfaceRaised, borderColor: colors.border }}>{blocks}</div>;
+}
+
+function splitMarkdownTableRow(row: string): string[] {
+  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, "|").trim());
+}
+
+function isMarkdownBlockStart(lines: string[], index: number): boolean {
+  const line = lines[index].trim();
+  return /^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+[.)]\s|(?:[-*_]\s*){3,}$)/.test(line) ||
+    (index + 1 < lines.length && line.includes("|") && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[index + 1]));
+}
+
+function renderInlineMarkdown(text: string, colors: ThemeColors): ReactNode[] {
+  const tokenPattern = /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|\*([^*\n]+)\*|_([^_\n]+)_)/g;
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = tokenPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
+    if (match[2] && match[3]) {
+      nodes.push(<a key={`link-${match.index}`} href={match[3]} target="_blank" rel="noreferrer" style={{ color: colors.accent }}>{match[2]}</a>);
+    } else if (match[4]) {
+      nodes.push(<code key={`inline-code-${match.index}`} style={{ ...styles.markdownInlineCode, background: colors.surface }}>{match[4]}</code>);
+    } else if (match[5] || match[6]) {
+      nodes.push(<strong key={`strong-${match.index}`}>{renderInlineMarkdown(match[5] ?? match[6], colors)}</strong>);
+    } else if (match[7]) {
+      nodes.push(<del key={`strike-${match.index}`}>{renderInlineMarkdown(match[7], colors)}</del>);
+    } else {
+      nodes.push(<em key={`em-${match.index}`}>{renderInlineMarkdown(match[8] ?? match[9], colors)}</em>);
+    }
+    lastIndex = tokenPattern.lastIndex;
+  }
+  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
+  return nodes;
 }
 
 const styles: Record<string, CSSProperties> = {
@@ -951,7 +1116,8 @@ const styles: Record<string, CSSProperties> = {
   context: { display: "flex", flexWrap: "wrap", gap: "8px 18px", padding: 12, border: "1px solid", borderRadius: 10, marginBottom: 14 },
   progress: { display: "flex", flexWrap: "wrap", gap: 10, margin: "0 0 18px" }, progressItem: { display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 650 }, progressDot: { display: "inline-flex", width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 99, fontWeight: 800 },
   notice: { border: "1px solid", borderRadius: 9, padding: "10px 12px", margin: "10px 0", fontSize: 14 }, noticeList: { marginBottom: 12 }, fieldError: { margin: "6px 0", fontWeight: 600, fontSize: 14 },
-  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, stageList: { margin: 0, paddingLeft: 24 }, stageRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #667080", padding: "10px 8px", borderRadius: 6 }, stageDetails: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, stageStatus: { display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontWeight: 650 }, markdown: { maxHeight: 520, overflowY: "auto", border: "1px solid", borderRadius: 10, padding: 18, margin: "12px 0", whiteSpace: "normal" }, planHeading: { fontSize: 17, margin: "16px 0 6px" }, planParagraph: { margin: "6px 0" }, planBullet: { margin: "4px 0 4px 14px" }
+  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, stageList: { margin: 0, paddingLeft: 24 }, stageRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #667080", padding: "10px 8px", borderRadius: 6 }, stageDetails: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, stageStatus: { display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontWeight: 650 }, markdown: { maxHeight: 520, overflowY: "auto", border: "1px solid", borderRadius: 10, padding: 18, margin: "12px 0", whiteSpace: "normal" }, planHeading: { lineHeight: 1.3, margin: "18px 0 8px" }, planParagraph: { margin: "8px 0" }, planBullet: { margin: "4px 0 4px 14px" },
+  markdownList: { margin: "8px 0", paddingLeft: 24 }, markdownTableWrap: { maxWidth: "100%", overflowX: "auto", margin: "12px 0" }, markdownTable: { borderCollapse: "collapse", width: "100%", fontSize: 14 }, markdownCell: { border: "1px solid", padding: "8px 10px", verticalAlign: "top" }, markdownCode: { overflowX: "auto", border: "1px solid", borderRadius: 8, padding: 12, fontSize: 13, lineHeight: 1.5, whiteSpace: "pre" }, markdownInlineCode: { borderRadius: 4, padding: "2px 5px", fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace", fontSize: "0.9em" }, markdownQuote: { borderLeft: "3px solid", margin: "12px 0", padding: "2px 12px" }
 };
 
 createRoot(document.getElementById("root")!).render(<StrictMode><FactoryWizard /></StrictMode>);

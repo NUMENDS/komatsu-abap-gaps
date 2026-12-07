@@ -202,23 +202,23 @@ A prioridade do GAP ficou média no kickoff porque a EF não define prioridade. 
 
 ## 6. Objects to Create
 
-Nomes do workbook, aprovados com este plano, no lugar dos nomes da seção 4.2 que carregam o número do GAP. Campos, tamanhos, chaves e conteúdo inicial permanecem os da EF.
+Nomes do workbook, aprovados com este plano, no lugar dos nomes da seção 4.2 que carregam o número do GAP. Chaves, tamanhos e conteúdo inicial permanecem os da EF. O campo que corresponde a um campo standard usa o elemento de dados standard. Não foi criado elemento novo.
 
 | Objeto da EF | Nome sugerido | Tipo | Descrição |
 |--------------|---------------|------|-----------|
 | ZMMR_GAP019 | ZMMR_PEDIDO_JAPAO | Programa | Gera ORDERS e UCHI, na tela e no job |
 | ZMM019 | ZMMPEDJAPAO | Transação | Atalho de diálogo do programa |
 | ZMMCL_GAP019 | ZMMM_PED_JAPAO | Classe de mensagem | Mensagens M-01 a M-11, números 001 a 011 |
-| ZMMT_GAP019_FOR | ZMMT_FORN_ELEG | Tabela SM30 | Fornecedor (chave, 10), marca de pedido (1), marca de forecast (1). Inicial: 944301 nas duas marcas |
-| ZMMT_GAP019_TPO | ZMMT_TIPO_PED | Tabela SM30 | Tipo de pedido (chave, 4). Inicial: ZIMP |
-| ZMMT_GAP019_ACO | ZMMT_TIPO_ACOR | Tabela SM30 | Tipo de acordo (chave, 4). Inicial: LPA |
-| ZMMT_GAP019_LIB | ZMMT_TIPO_LIB | Tabela SM30 | Tipo de liberação (chave, 1). Inicial: 1 |
-| ZMMT_GAP019_ORG | ZMMT_ORG_CENTRO | Tabela SM30 | Organização (chave, 4) e centro (chave, 4). Inicial vazio |
-| ZMMT_GAP019_UNI | ZMMT_DEPARA_UM | Tabela SM30 | Unidade SAP (chave, 3) e unidade do arquivo (4). Inicial: PCE para 112U |
-| ZMMT_GAP019_FIX | ZMMT_COD_FIXO | Tabela SM30 | Código (chave, 20) e valor (40). Conteúdo da seção 4.3 |
-| ZMMT_GAP019_SEQ | ZMMT_SEQ_PED | Tabela de controle | Pedido (chave, 10), data (chave) e sequência (3). O programa grava. Sem SM30 de consultor |
+| ZMMT_GAP019_FOR | ZMMT_FORN_ELEG | Tabela SM30 | `supplier` `LIFNR`, `order_relevant` e `forecast_relevant` `XFELD`. Inicial: 944301 nas duas marcas |
+| ZMMT_GAP019_TPO | ZMMT_TIPO_PED | Tabela SM30 | `order_type` `BSART`. Inicial: ZIMP |
+| ZMMT_GAP019_ACO | ZMMT_TIPO_ACOR | Tabela SM30 | `agreement_type` `BSART`. Inicial: LPA |
+| ZMMT_GAP019_LIB | ZMMT_TIPO_LIB | Tabela SM30 | `release_type` `ABART`. Inicial: 1 |
+| ZMMT_GAP019_ORG | ZMMT_ORG_CENTRO | Tabela SM30 | `purchasing_organization` `EKORG` e `plant` `WERKS_D`. Inicial vazio |
+| ZMMT_GAP019_UNI | ZMMT_DEPARA_UM | Tabela SM30 | `order_unit` `BSTME`. `file_unit` CHAR 4. Inicial: PCE para 112U |
+| ZMMT_GAP019_FIX | ZMMT_COD_FIXO | Tabela SM30 | `code` CHAR 20 e `value` CHAR 40. Conteúdo da seção 4.3 |
+| ZMMT_GAP019_SEQ | ZMMT_SEQ_PED | Tabela de controle | `purchase_order` `EBELN`, `sequence_date` `DATUM`, `sequence_number` NUMC 3. O programa grava. Sem SM30 de consultor |
 
-Não criar classe global, elemento de dados nem aplicação além do que a EF lista. Os tipos dos campos são os tamanhos da seção 4.2.
+Não criar classe global, elemento de dados nem aplicação além do que a EF lista. O nome técnico do campo é inglês. O tipo, quando existe correspondente standard, é o elemento já existente. A descrição desses campos vem do elemento standard, em inglês e em português. A descrição da tabela e dos campos sem elemento standard fica em inglês no original.
 
 ### Tela
 
@@ -272,6 +272,8 @@ O plano está aprovado. A criação dos objetos pode ocorrer sem a massa. O pass
 | 2026-12-04 | Plano aprovado. Histórias KS-283 e KS-284 criadas em KS-7. |
 | 2026-12-04 | Correção: a massa da seção 2.4 trava a execução de CT-01 a CT-33, não a criação dos objetos. |
 | 2026-12-04 | Oito tabelas criadas e ativadas no mandante 100, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900784. |
+| 2026-12-07 | Campos de negócio passaram a usar elemento de dados standard. O mandante das oito tabelas usa `MANDT`. Código fixo, unidade do arquivo e sequência continuam com tipo embutido. |
+| 2026-12-07 | Nomes de campo e descrições das tabelas customizadas passaram para inglês. Elementos standard não foram alterados. |
 
 ---
 
