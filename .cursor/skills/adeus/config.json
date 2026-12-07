@@ -1,0 +1,15 @@
+{
+  "mappingFile": "chats.tmp.json",
+  "itemLabel": "GAP",
+  "itemGlob": "*/projetos/{id}__*",
+  "transcriptDir": "01_analise/transcrições",
+  "fileName": "transcricao_{prefix}-{date}.md",
+  "prefixParts": 2,
+  "transcriptsRoot": null,
+  "assistantLabel": "Cursor",
+  "git": {
+    "branch": "main",
+    "remote": "origin",
+    "commitMessage": "chore(adeus): {date} {ids}"
+  }
+}

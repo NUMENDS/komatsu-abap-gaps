@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "gap": "GAP020",
+  "jira": {
+    "base_url": "https://b2rise.atlassian.net",
+    "epic_key": "KS-8",
+    "epic_id": "60343",
+    "project_key": "KS"
+  },
+  "plan": {
+    "source": "KOMATSU/projetos/GAP020__forecast-semanal/01_analise/DEVELOPMENT_PLAN.md",
+    "fingerprint": "sha256:31ebb6286de46a0b72c2e310805f8e295bd0781c7ae7f3878719e563f04a3722",
+    "approved": true
+  },
+  "last_successful_sync_at": "2026-12-07T21:03:04Z",
+  "stories": [
+    {
+      "sync_id": "forecast-semanal-arquivo",
+      "issue_key": "KS-289",
+      "summary": "Consultar o forecast semanal e gerar o arquivo por fornecedor",
+      "plan_reference": "Entendimento",
+      "last_synced_hash": "sha256:8ce463d2099c603cd3211ed4b5d327d518e9f712e06a054f91086423744876ee"
+    },
+    {
+      "sync_id": "parametros-sm30",
+      "issue_key": "KS-290",
+      "summary": "[GAP-020] Manter empresas, tipos de pedido e diretório do forecast",
+      "plan_reference": "Objetos",
+      "last_synced_hash": "sha256:60bea5b66e382dac37d038a5e253a9062720e2726366da7a5eae8cdd9a348bc6"
+    },
+    {
+      "sync_id": "custom-fields-centro-produto",
+      "issue_key": "KS-291",
+      "summary": "[GAP-020] Publicar Revisão, Rese e Recof no centro do produto",
+      "plan_reference": "Custom fields",
+      "last_synced_hash": "sha256:2750a62b6233eadf7c40dc66d61410282f1a4d2461c8494eb08ae6dcd4550e76"
+    }
+  ],
+  "conflicts": []
+}

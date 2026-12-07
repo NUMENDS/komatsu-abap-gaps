@@ -1,0 +1,9 @@
+{
+  "gap_id": "GAP020",
+  "tipo_wricef": "R",
+  "complexidade_funcional": { "nivel": 3, "horas": 64 },
+  "complexidade_dev": { "nivel": 2, "horas": 88 },
+  "total_horas": 152,
+  "justificativa": "Relatório MM de forecast semanal: seleção, ALV, arquivo por fornecedor, três tabelas SM30, leitura de IPI em J_1BTXIP1 e três custom fields no centro do produto. Um módulo, várias regras de data e De/Para. O arquivo é saída do relatório, não um programa de interface à parte.",
+  "status": "aguardando_aprovacao_do_plano"
+}
