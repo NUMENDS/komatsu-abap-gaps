@@ -1,12 +1,15 @@
 {
-    "mcpServers": {
-      "komatsu-factory-wizard": {
-        "command": "node",
-        "args": [
-          "${workspaceFolder}/tools/factory-wizard/dist/main.js",
-          "--workspace",
-          "${workspaceFolder}"
-        ]
+  "mcpServers": {
+    "komatsu-factory-wizard": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/tools/factory-wizard/dist/main.js",
+        "--workspace",
+        "${workspaceFolder}"
+      ],
+      "env": {
+        "FACTORY_WIZARD_TAB": "1"
       }
     }
   }
+}

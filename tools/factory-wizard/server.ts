@@ -1,19 +1,12 @@
-import {
-    registerAppResource,
-    registerAppTool,
-    RESOURCE_MIME_TYPE
-  } from "@modelcontextprotocol/ext-apps/server";
-  import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer } from "@modelcontextprotocol/server";
   import { z } from "zod";
   import { lstat, readdir, readFile } from "node:fs/promises";
   import path from "node:path";
-  import { fileURLToPath } from "node:url";
   import { mkdir, writeFile } from "node:fs/promises";
   import { randomUUID } from "node:crypto";
-  
-  
-  const RESOURCE_URI = "ui://komatsu-factory-wizard/main";
-  const SERVER_DIR = path.dirname(fileURLToPath(import.meta.url));
+  import type { WizardTab, WizardToolResult } from "./wizard-tab.js";
+
+  const WAIT_HEARTBEAT_MS = 15_000;
   
   const QuestionSchema = z.object({
     id: z.string(),
@@ -106,6 +99,10 @@ import {
 
   const LoadGapContextSchema = z.object({
     gapId: z.string().min(1)
+  });
+
+  const WaitMessageSchema = z.object({
+    timeoutSeconds: z.number().int().min(10).max(3600).default(240)
   });
   
   type GapSummary = {
@@ -425,7 +422,7 @@ import {
     return safeName;
   }  
   
-  export function createServer(workspaceRoot: string): McpServer {
+  export function createServer(workspaceRoot: string, tab: WizardTab): McpServer {
     const resolvedWorkspaceRoot = path.resolve(workspaceRoot);
   
     const server = new McpServer({
@@ -433,22 +430,18 @@ import {
       version: "0.1.0"
     });
   
-    registerAppTool(
-      server,
+    server.registerTool(
       "open_factory_wizard",
       {
         title: "Abrir Factory Wizard",
         description:
-          "Abre o wizard e apresenta GAPs e documentos presentes no workspace. " +
-          "O status, as perguntas e as ações do fluxo são fornecidos pelo agente.",
+          "Atualiza a aba do Factory Wizard (fora do chat) com os GAPs e documentos presentes no workspace. " +
+          "O status, as perguntas e as ações do fluxo são fornecidos pelo agente. " +
+          "Se o retorno indicar wizardTab.connected=false, abra wizardTab.url com browser_navigate " +
+          "(newTab: true, position: \"side\"). Em seguida chame wait_factory_wizard_message para receber a próxima ação do usuário.",
         inputSchema: OpenWizardSchema,
         annotations: {
           readOnlyHint: true
-        },
-        _meta: {
-          ui: {
-            resourceUri: RESOURCE_URI
-          }
         }
       },
       async ({ mode, gapId, workflow }) => {
@@ -499,36 +492,78 @@ import {
           selectedGapId: selectedGap,
           workflow: workflowState
         };
-      
+
+        tab.publish({
+          content: [{ type: "text", text: JSON.stringify(state, null, 2) }],
+          structuredContent: state
+        });
+        const wizardTab = { url: tab.url, connected: tab.connected };
+
         return {
           content: [
             {
               type: "text" as const,
-              text: JSON.stringify(state, null, 2)
+              text: JSON.stringify({ wizardTab, ...state }, null, 2)
             }
           ],
-          structuredContent: state
+          structuredContent: { wizardTab, ...state }
         };
       },
     );
 
-    registerAppTool(
-      server,
-      "load_factory_gap_context",
+    server.registerTool(
+      "wait_factory_wizard_message",
       {
-        title: "Carregar contexto local do GAP",
+        title: "Aguardar ação na aba do Factory Wizard",
         description:
-          "Lê os artefatos existentes de um GAP para preencher o wizard sem enviar mensagem ao agente.",
-        inputSchema: LoadGapContextSchema,
-        annotations: { readOnlyHint: true },
-        _meta: {
-          ui: {
-            resourceUri: RESOURCE_URI,
-            visibility: ["app"]
-          }
-        }
+          "Aguarda a próxima ação do usuário na aba do Factory Wizard e devolve a mensagem que o wizard enviaria ao chat. " +
+          "Processe a mensagem conforme /gap-init e AGENTS.md, reabra open_factory_wizard e chame esta tool novamente. " +
+          "Se retornar status=no_message, chame de novo para continuar aguardando.",
+        inputSchema: WaitMessageSchema,
+        annotations: { readOnlyHint: true }
       },
-      async ({ gapId }) => {
+      async ({ timeoutSeconds }, ctx) => {
+        const progressToken = ctx.mcpReq._meta?.progressToken;
+        let beats = 0;
+        const heartbeat = progressToken === undefined
+          ? undefined
+          : setInterval(() => {
+              void ctx.mcpReq.notify({
+                method: "notifications/progress",
+                params: { progressToken, progress: ++beats, message: "Aguardando ação na aba do Factory Wizard" }
+              }).catch(() => undefined);
+            }, WAIT_HEARTBEAT_MS);
+
+        let message: string | null;
+        try {
+          message = await tab.waitForMessage(timeoutSeconds * 1000, ctx.mcpReq.signal);
+        } finally {
+          clearInterval(heartbeat);
+        }
+
+        if (message === null) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                status: "no_message",
+                wizardTab: { url: tab.url, connected: tab.connected },
+                instruction: "Nenhuma ação do usuário no período. Chame wait_factory_wizard_message novamente para continuar aguardando. Se wizardTab.connected for false, reabra a aba com browser_navigate antes."
+              }, null, 2)
+            }]
+          };
+        }
+
+        return {
+          content: [{
+            type: "text" as const,
+            text: `${message}\n\n---\nMensagem recebida da aba do Factory Wizard. Depois de processar, reabra open_factory_wizard com o estado atualizado e chame wait_factory_wizard_message para aguardar a próxima ação.`
+          }]
+        };
+      }
+    );
+
+    async function loadGapContext({ gapId }: z.infer<typeof LoadGapContextSchema>): Promise<WizardToolResult> {
         const gaps = await discoverGaps(resolvedWorkspaceRoot);
         const matches = gaps.filter((gap) => gap.gapId === gapId);
         if (matches.length !== 1) {
@@ -574,25 +609,9 @@ import {
           content: [{ type: "text" as const, text: JSON.stringify(state, null, 2) }],
           structuredContent: state
         };
-      }
-    );
-    
-    registerAppTool(
-      server,
-      "stage_factory_documents",
-      {
-        title: "Receber documentos do Factory Wizard",
-        description:
-          "Grava a EF e os anexos enviados pelo wizard na área local ignorada pelo Git.",
-        inputSchema: StageDocumentsSchema,
-        _meta: {
-          ui: {
-            resourceUri: RESOURCE_URI,
-            visibility: ["app"]
-          }
-        }
-      },
-      async ({ files, intent }) => {
+    }
+
+    async function stageDocuments({ files, intent }: z.infer<typeof StageDocumentsSchema>): Promise<WizardToolResult> {
         const primaryFiles = files.filter((file) => file.primary);
 
         if (intent === "intake" && primaryFiles.length !== 1) {
@@ -691,50 +710,27 @@ import {
           ],
           structuredContent: receipt
         };
-      }
-    );    
-  
-    registerAppResource(
-      server,
-      "Komatsu Factory Wizard UI",
-      RESOURCE_URI,
-      {
-        mimeType: RESOURCE_MIME_TYPE
-      },
-      async () => {
-        const html = await readFile(
-          path.join(SERVER_DIR, "mcp-app.html"),
-          "utf8"
-        );
-  
-        return {
-          contents: [
-            {
-              uri: RESOURCE_URI,
-              mimeType: RESOURCE_MIME_TYPE,
-              text: html
-            }
-          ]
-        };
-      }
-    );
+    }
 
-    registerAppTool(
-      server,
+    server.registerTool(
       "save_factory_jira_reference",
       {
         title: "Salvar referência do épico no GAP",
         description:
           "Registra em jira-reference.json o épico confirmado e escolhido pelo usuário. Não altera o Jira.",
-        inputSchema: SaveJiraReferenceSchema,
-        _meta: {
-          ui: {
-            resourceUri: RESOURCE_URI,
-            visibility: ["app", "model"]
-          }
-        }
+        inputSchema: SaveJiraReferenceSchema
       },
-      async ({ gapId, epicKey, epicId, summary, url, issueType }) => {
+      (args) => saveJiraReference(args)
+    );
+
+    tab.setToolHandler(async (name, args) => {
+      if (name === "load_factory_gap_context") return loadGapContext(LoadGapContextSchema.parse(args));
+      if (name === "stage_factory_documents") return stageDocuments(StageDocumentsSchema.parse(args));
+      if (name === "save_factory_jira_reference") return saveJiraReference(SaveJiraReferenceSchema.parse(args));
+      throw new Error(`Tool não disponível para a aba do wizard: ${name}`);
+    });
+
+    async function saveJiraReference({ gapId, epicKey, epicId, summary, url, issueType }: z.infer<typeof SaveJiraReferenceSchema>): Promise<WizardToolResult> {
         if (!["epic", "épico"].includes(issueType.trim().toLocaleLowerCase("pt-BR"))) {
           throw new Error("A referência só pode ser salva quando o Jira confirmar que o item é um Epic/Épico.");
         }
@@ -818,8 +814,7 @@ import {
           content: [{ type: "text" as const, text: JSON.stringify(receipt, null, 2) }],
           structuredContent: receipt
         };
-      }
-    );
+    }
   
     return server;
   }

@@ -1,8 +1,8 @@
-import { useApp } from "@modelcontextprotocol/ext-apps/react";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { StrictMode, useMemo, useRef, useState } from "react";
 import type { CSSProperties, DragEvent, ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { useWizardHost } from "./wizard-host";
 
 type Question = {
   id: string;
@@ -273,14 +273,16 @@ function FactoryWizard() {
   const [planChangeRequest, setPlanChangeRequest] = useState("");
   const [busy, setBusy] = useState(false);
   const [waitingForAgent, setWaitingForAgent] = useState(false);
+  const [analyzeSent, setAnalyzeSent] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const pendingDestination = useRef<"auto" | "documents" | "resume-gap" | "new-flow" | "answers-saved" | null>(null);
+  const analyzeLocked = useRef(false);
   const lastGapId = useRef<string | null>(null);
   const activeEpicProcessKey = useRef("new");
   const assignedEpicLookupProcess = useRef<string | null>(null);
 
-  const { app, error } = useApp({
+  const { app, error } = useWizardHost({
     appInfo: { name: "Komatsu Factory Wizard", version: "0.3.0" },
     capabilities: {},
     onAppCreated: (createdApp) => {
@@ -316,6 +318,8 @@ function FactoryWizard() {
           setSavedAnswers(persistedAnswers);
         }
         lastGapId.current = nextState.selectedGapId;
+        analyzeLocked.current = false;
+        setAnalyzeSent(false);
         setWaitingForAgent(false);
         if (destination) {
           if (destination === "new-flow" && nextState.selectedGapId) {
@@ -390,6 +394,16 @@ function FactoryWizard() {
     setPlanChangeRequest("");
     setFieldErrors({});
     setErrorMessage(null);
+  }
+
+  function backToChoice() {
+    resetDraft();
+    setWorkMode("new");
+    setSelectedGapId("");
+    analyzeLocked.current = false;
+    setAnalyzeSent(false);
+    setWaitingForAgent(false);
+    setScreen("start");
   }
 
   function startNewGap() {
@@ -543,6 +557,7 @@ function FactoryWizard() {
   }
 
   async function continueFromDocuments() {
+    if (analyzeLocked.current) return;
     if (!validateDocumentStep()) return;
     setErrorMessage(null);
     if (workMode === "continue" && !replaceDocuments && !replaceEpic) {
@@ -550,6 +565,8 @@ function FactoryWizard() {
       return;
     }
 
+    analyzeLocked.current = true;
+    setAnalyzeSent(true);
     setBusy(true);
     try {
       const staged = workMode === "new" || replaceDocuments
@@ -601,6 +618,8 @@ function FactoryWizard() {
       pendingDestination.current = workMode === "new" ? "new-flow" : "auto";
       setWaitingForAgent(true);
     } catch (failure) {
+      analyzeLocked.current = false;
+      setAnalyzeSent(false);
       setErrorMessage(failure instanceof Error ? failure.message : "Falha ao enviar os dados.");
     } finally {
       setBusy(false);
@@ -760,6 +779,7 @@ function FactoryWizard() {
                   </label>
                 ) : <Notice message="Nenhum GAP com gap.json válido foi encontrado no workspace." kind="warning" colors={colors} />}
                 <button type="button" disabled={!selectedGap} onClick={enterSelectedGap} style={{ ...styles.primaryButton, background: selectedGap ? colors.accent : colors.border, color: colors.accentText }}>Abrir GAP</button>
+                <button type="button" onClick={backToChoice} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text }}>Voltar</button>
               </>
             )}
           </section>
@@ -827,8 +847,8 @@ function FactoryWizard() {
             <p style={{ ...styles.help, color: colors.muted }}>A consulta é somente leitura. Não cria nem altera cards do Jira.</p>
           </section>
 
-          <button type="button" disabled={busy || waitingForAgent} onClick={continueFromDocuments} style={{ ...styles.primaryButton, background: colors.accent, color: colors.accentText }}>{busy ? "Enviando…" : workMode === "new" ? "Analisar especificação" : replaceDocuments || replaceEpic ? "Validar alterações e continuar" : "Continuar para análise"}</button>
-          {workMode === "new" && <button type="button" onClick={() => setScreen("start")} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text }}>Voltar</button>}
+          <button type="button" disabled={analyzeSent} aria-busy={analyzeSent} onClick={continueFromDocuments} style={{ ...styles.primaryButton, background: analyzeSent ? colors.border : colors.accent, color: analyzeSent ? colors.muted : colors.accentText, cursor: analyzeSent ? "not-allowed" : "pointer" }}>{analyzeSent ? "Requisição enviada ao backend" : workMode === "new" ? "Analisar especificação" : replaceDocuments || replaceEpic ? "Validar alterações e continuar" : "Continuar para análise"}</button>
+          <button type="button" onClick={backToChoice} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text }}>Voltar</button>
         </>
       )}
 

@@ -1,6 +1,6 @@
 # GAP Init Komatsu
 
-Conduza o usuário pelo fluxo usando o MCP App `komatsu-factory-wizard`.
+Conduza o usuário pelo fluxo usando o Factory Wizard do servidor `komatsu-factory-wizard`. A interface fica numa aba do navegador do Cursor, fora do chat, e continua aberta durante todo o fluxo.
 
 ## Regras de execução
 
@@ -25,7 +25,20 @@ Na abertura inicial, passe:
 
 Não passe etapa, perguntas ou ações de um GAP nessa abertura inicial. Esses dados serão carregados depois que o usuário selecionar um GAP.
 
-Aguarde a resposta do usuário no wizard.
+## Aba do wizard
+
+`open_factory_wizard` não renderiza nada no chat: ele atualiza a aba e devolve `wizardTab.url` e `wizardTab.connected`.
+
+- Se `wizardTab.connected` for `false`, abra a aba: `browser_tabs` (`action: "new"`, `position: "side"`) e depois `browser_navigate` com `url: wizardTab.url` e o `viewId` retornado. Se ela já estiver conectada, não abra outra.
+- Toda reabertura do wizard citada abaixo é uma nova chamada a `open_factory_wizard`, que atualiza a mesma aba.
+
+## Aguardar o usuário
+
+As ações feitas na aba não aparecem no chat sozinhas. Depois de abrir ou atualizar o wizard, chame `wait_factory_wizard_message`. Ela devolve exatamente a mensagem que o wizard envia (`list_assigned_epics`, `komatsu_factory_wizard_intake` ou `komatsu_factory_wizard_submission`); trate-a como se o usuário a tivesse enviado no chat.
+
+- Ao terminar de processar a mensagem, reabra `open_factory_wizard` e chame `wait_factory_wizard_message` de novo.
+- Se ela retornar `status: "no_message"` ou falhar por tempo limite, chame de novo. Se `wizardTab.connected` vier `false`, reabra a aba antes.
+- Se o usuário interromper e escrever no chat, atenda o pedido e, se o GAP continuar no wizard, volte a chamar `wait_factory_wizard_message`. Ações feitas na aba enquanto ninguém aguardava ficam na fila e são entregues na próxima chamada.
 
 - Ao receber `list_assigned_epics`, consulte somente os épicos atribuídos ao usuário autenticado e retorne `workflow.jiraEpics`, incluindo `[]` quando não houver resultados. Reabra o wizard no mesmo modo, preservando `gapId`, fase e demais dados atuais; não reinicie `/gap-init` nem repita a consulta nesse processo.
 - Ao receber `komatsu_factory_wizard_intake`, use `primarySpecPath` como EF principal, `technicalSpecPath` como especificação técnica opcional e `supportingDocumentPaths` como anexos. Leia os documentos e siga `AGENTS.md` e as skills antes de iniciar o `factory_orchestrator`. Reutilize os épicos já retornados em `workflow.jiraEpics`; não consulte o Jira ao selecionar ou analisar a especificação. O envio dos arquivos não aprova o plano.

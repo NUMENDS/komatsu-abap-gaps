@@ -11,5 +11,5 @@
       "rootDir": ".",
       "outDir": "dist"
     },
-    "include": ["main.ts", "server.ts"]
+    "include": ["main.ts", "server.ts", "wizard-tab.ts"]
   }
