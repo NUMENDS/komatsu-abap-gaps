@@ -1,0 +1,696 @@
+{
+  "schema_version": 2,
+  "gap_id": "GAP020",
+  "plan": {
+    "source": "01_analise/DEVELOPMENT_PLAN.md",
+    "tasks_created_at": "2026-12-08T19:09:32.423Z"
+  },
+  "context": {
+    "sap_system": "KOMATSU_DS4_100",
+    "transport_request": "DS4K900805",
+    "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+    "notes": [
+      "Desenvolvimento novo: nomes do workbook, exceto as três tabelas SM30, que mantêm os nomes da especificação.",
+      "Massa de teste só no mandante 110. Mandantes 100 e 130 não recebem cenário.",
+      "Sem append em tabela standard e sem ZCL_XX_CONSTANTES para as tabelas SM30 deste GAP.",
+      "Custom fields publicados: ZZ1_MATERIAL_REVIEW_PLT (Revisão, CHAR 4), ZZ1_MAT_SPEC_REGIME_PLT (Rese, S/N), ZZ1_MAT_RECOF_REGIME_PLT (Recof, S/N)."
+    ]
+  },
+  "updated_at": "2026-12-08T20:49:37.743Z",
+  "stages": {
+    "0": [
+      {
+        "id": "0.1",
+        "title": "Abrir o GAP no intake",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "gap.json, kickoff em 2026-12-07"
+      }
+    ],
+    "1": [
+      {
+        "id": "1.1",
+        "title": "Ler a especificação funcional e extrair regras",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/_ef_extract.txt"
+      },
+      {
+        "id": "1.2",
+        "title": "Registrar perguntas de análise",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/perguntas.md"
+      },
+      {
+        "id": "1.3",
+        "title": "Registrar respostas do usuário",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/respostas.md"
+      },
+      {
+        "id": "1.4",
+        "title": "Conferir nomes no TADIR e a request DS4K900805",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "DEVELOPMENT_PLAN.md, seção Objetos"
+      },
+      {
+        "id": "1.5",
+        "title": "Elaborar plano de desenvolvimento e estimativa",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/DEVELOPMENT_PLAN.md e estimativa.json"
+      },
+      {
+        "id": "1.6",
+        "title": "Aprovação explícita do plano",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "jira-reference.json plan.approved"
+      },
+      {
+        "id": "1.7",
+        "title": "Sincronizar User Stories do épico KS-8",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "KS-289, KS-290, KS-291"
+      },
+      {
+        "id": "1.8",
+        "title": "Criar massa de teste dos cenários no mandante 110",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "Política estrita: o Dev não abre sem massa. Mandante 130 não recebe cenário.",
+        "verification": [
+          "No mandante 110, EKKO tem ao menos um pedido NB (BSTYP F) de empresa cadastrada em ZMMT_GAP020_EMP.",
+          "EKPO desse pedido tem item com requisição de origem (BANFN preenchido) e sem eliminação (LOEKZ vazio).",
+          "EKET do item tem divisão com data dentro de 24 semanas a partir de hoje.",
+          "Nenhum pedido de teste novo foi criado nos mandantes 100 e 130 para este GAP."
+        ]
+      },
+      {
+        "id": "1.9",
+        "title": "Passar o gate hard do estágio 1 no factory_orchestrator",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "1.8"
+        ],
+        "guide": {
+          "goal": "Registrar no factory_orchestrator as evidências do estágio 1 e passar o gate hard para abrir formalmente o Dev.",
+          "steps": [
+            "Consultar o estado do GAP020 no factory_orchestrator.",
+            "Informar como evidência: plano aprovado, respostas, jira-reference.json e a massa validada na tarefa 1.8.",
+            "Executar o gate do estágio 1 e conferir o resultado no gap.json."
+          ],
+          "objects": [],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md",
+            "01_analise/respostas.md",
+            "jira-reference.json"
+          ],
+          "constraints": [
+            "Não forçar o gate: se houver bloqueio, registrar e parar."
+          ],
+          "acceptance": [
+            "gap.json com stages.1.gate.passed = true.",
+            "current_stage = 2."
+          ],
+          "tools": [
+            "factory_orchestrator"
+          ]
+        }
+      }
+    ],
+    "2": [
+      {
+        "id": "2.1",
+        "title": "Criar custom fields Revisão, Rese e Recof no centro do produto",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "ZZ1_MATERIAL_REVIEW_PLT, ZZ1_MAT_SPEC_REGIME_PLT, ZZ1_MAT_RECOF_REGIME_PLT"
+      },
+      {
+        "id": "2.2",
+        "title": "Criar domínios e elementos de dados (EN e PT)",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "ZMME_DIR_PATH e ZMME_FORECAST_WKS gravados em inglês e português. ZMME_FOREC_CODE conferido, já tinha os dois idiomas.",
+        "evidence": "DD04T: ZMME_DIR_PATH, ZMME_FORECAST_WKS e ZMME_FOREC_CODE com E e P. Rótulos preenchidos. Ativados na DS4K900805.",
+        "guide": {
+          "goal": "Deixar os elementos de dados do GAP com inglês como idioma original e português traduzido.",
+          "steps": [
+            "Ler ZMME_DIR_PATH e ZMME_FORECAST_WKS com adt_read_source.",
+            "Gravar descrição e os quatro rótulos em inglês (masterLanguage e language EN) e ativar.",
+            "Gravar a mesma DTEL com language PT e os textos em português.",
+            "Conferir na DD04T que as três DTELs têm DDLANGUAGE E e P."
+          ],
+          "objects": [
+            {
+              "type": "DTEL",
+              "name": "ZMME_DIR_PATH",
+              "action": "change",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Diretório do arquivo por ambiente. Falta inglês."
+            },
+            {
+              "type": "DTEL",
+              "name": "ZMME_FORECAST_WKS",
+              "action": "change",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Semanas do forecast. Falta inglês."
+            },
+            {
+              "type": "DTEL",
+              "name": "ZMME_FOREC_CODE",
+              "action": "read",
+              "description": "Já tem EN e PT; só conferir."
+            }
+          ],
+          "references": [],
+          "constraints": [
+            "Rótulos curto 10, médio 20, longo 40 e cabeçalho 55 preenchidos nos dois idiomas.",
+            "Se o PT não gravar pelo MCP, registrar pendência de SE63 em vez de informar sucesso."
+          ],
+          "acceptance": [
+            "DD04T com E e P para ZMME_DIR_PATH, ZMME_FORECAST_WKS e ZMME_FOREC_CODE.",
+            "Nenhum rótulo vazio."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_dictionary_save",
+            "adt_activate",
+            "adt_execute_sql_query"
+          ]
+        },
+        "development_requested_at": "2026-12-08T20:46:08.731Z",
+        "confirmed_at": "2026-12-08T20:49:37.743Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.3",
+        "title": "Criar tabelas SM30 ZMMT_GAP020_EMP, _TPO e _AMB",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "TADIR TABL e SVIM, pacote ZPKG_T3_MM_PURCHASE_ORDER",
+        "guide": {
+          "goal": "Tabelas de parametrização SM30 do forecast.",
+          "steps": [
+            "Criar ZMMT_GAP020_EMP, ZMMT_GAP020_TPO e ZMMT_GAP020_AMB com os campos da especificação.",
+            "Ativar."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Três tabelas ativas no pacote ZPKG_T3_MM_PURCHASE_ORDER."
+          ],
+          "tools": [
+            "adt_create_object",
+            "adt_dictionary_save",
+            "adt_activate"
+          ]
+        }
+      },
+      {
+        "id": "2.4",
+        "title": "Criar classe de mensagens ZMMM_FORECAST_SEM (M-01 e M-02)",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "T100, quatro textos em inglês e português. Request DS4K900806",
+        "guide": {
+          "goal": "Mensagens M-01 (sem dados) e M-02 (arquivo gerado).",
+          "steps": [
+            "Criar ZMMM_FORECAST_SEM com M-01 e M-02 em EN e PT."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "T100 com as mensagens em E e P."
+          ],
+          "tools": [
+            "adt_create_object"
+          ]
+        }
+      },
+      {
+        "id": "2.5",
+        "title": "Escrever testes unitários das regras puras",
+        "status": "em_andamento",
+        "execution": "auto",
+        "detail": "ltcl_forecast está no fonte inativo. Os testes ainda não rodaram.",
+        "evidence": "ZMMR_FORECAST_SEMANAL, REPOSRC estado I",
+        "guide": {
+          "goal": "Cobrir com ABAP Unit as regras puras do forecast e deixar os testes ativos e verdes.",
+          "steps": [
+            "Ler a versão inativa de ZMMR_FORECAST_SEMANAL e localizar ltcl_forecast.",
+            "Completar os métodos de teste das quatro regras listadas nos critérios.",
+            "Verificar sintaxe e ativar junto com o programa (tarefa 2.6).",
+            "Rodar adt_run_tests e corrigir até ficar verde."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_FORECAST_SEMANAL",
+              "action": "change",
+              "description": "Classe local de teste ltcl_forecast."
+            }
+          ],
+          "references": [],
+          "constraints": [
+            "Testar só lógica pura, sem depender de dados do mandante."
+          ],
+          "acceptance": [
+            "Semana: data base e divisão caem na semana correta dentro de 24 semanas.",
+            "De/Para: blocos de coluna conforme a especificação.",
+            "SM30 vazia: tipo de pedido vazio não traz pedido e emite M-01; range vazio não vale como tudo.",
+            "IPI: vigência lida pela data em J_1BTXIP1.",
+            "adt_run_tests sem falhas."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_check_syntax",
+            "adt_activate",
+            "adt_run_tests"
+          ]
+        }
+      },
+      {
+        "id": "2.6",
+        "title": "Criar programa ZMMR_FORECAST_SEMANAL com tela de seleção e ALV",
+        "status": "em_andamento",
+        "execution": "auto",
+        "detail": "A versão inativa (16:13) é mais nova que a ativa (16:06). A ativação não promoveu o fonte.",
+        "evidence": "REPOSRC A e I em 2026-12-08, request DS4K900805",
+        "guide": {
+          "goal": "Programa do comprador com tela de seleção, leitura dos pedidos com requisição e ALV da programação semanal, ativo e sem versão inativa pendente.",
+          "steps": [
+            "Comparar a versão inativa (mais nova) com a ativa e partir da inativa.",
+            "Rodar adt_check_syntax e corrigir os erros que impedem a ativação.",
+            "Ativar e conferir na REPOSRC que só resta a versão A.",
+            "Conferir se a tela de seleção e o ALV seguem as regras listadas nas restrições."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_FORECAST_SEMANAL",
+              "action": "change",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Tela de seleção: empresa, fornecedor, centro, material e intervalo de datas."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md › Regras que o programa executa",
+            "00_spec/EF_GAP-020_v1.docx › De/Para"
+          ],
+          "constraints": [
+            "Só entra pedido cujo item tenha requisição de origem.",
+            "Empresa e tipos de pedido vêm de ZMMT_GAP020_EMP e ZMMT_GAP020_TPO; tipo vazio não traz pedido e emite M-01.",
+            "Horizonte de 24 semanas a partir da data base da tela.",
+            "Preço pela condição PB00; IPI lido em J_1BTXIP1 pela data vigente (exceção de Clean Core documentada).",
+            "Demais dados pelas CDS I_PurchaseOrderAPI01, I_PurchaseOrderItemAPI01, I_PurOrdScheduleLineAPI01, I_PurOrdPricingElementAPI01, I_PurchaseOrderHistoryAPI01, I_ProductPlantIntlTrd e I_ProductText (idioma P).",
+            "Layout de 43 colunas e mensagens M-01/M-02 de ZMMM_FORECAST_SEM."
+          ],
+          "acceptance": [
+            "Programa ativo, sem versão inativa na REPOSRC.",
+            "adt_check_syntax sem erros.",
+            "Seleção e ALV conforme as restrições."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_check_syntax",
+            "adt_save_source",
+            "adt_activate",
+            "adt_execute_sql_query"
+          ]
+        }
+      },
+      {
+        "id": "2.7",
+        "title": "Implementar geração SpreadsheetML por fornecedor",
+        "status": "em_andamento",
+        "execution": "auto",
+        "detail": "OPEN DATASET e Workbook XML estão no fonte inativo, junto com o programa.",
+        "evidence": "ZMMR_FORECAST_SEMANAL, versão inativa",
+        "guide": {
+          "goal": "Gravar um arquivo .xls (SpreadsheetML XML 2003) por fornecedor no diretório do ambiente.",
+          "steps": [
+            "Ler a rotina de geração no fonte inativo de ZMMR_FORECAST_SEMANAL.",
+            "Completar o XML: cabeçalhos mesclados, decimal brasileiro e zeros à esquerda preservados, no desenho da DC-01.",
+            "Ler o diretório em ZMMT_GAP020_AMB pelo ambiente e gravar com OPEN DATASET, um arquivo por fornecedor.",
+            "Emitir M-02 ao gerar; ativar junto com a tarefa 2.6."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_FORECAST_SEMANAL",
+              "action": "change",
+              "description": "Rotina de geração do arquivo."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md › Arquivo"
+          ],
+          "constraints": [
+            "O modelo HTML da evidência da especificação não é o formato gravado."
+          ],
+          "acceptance": [
+            "Um .xls por fornecedor, conteúdo SpreadsheetML XML 2003.",
+            "Diretório lido de ZMMT_GAP020_AMB.",
+            "M-02 emitida."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_check_syntax",
+            "adt_activate"
+          ]
+        }
+      },
+      {
+        "id": "2.8",
+        "title": "Criar transação ZMM_FORECAST_SEMANAL",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "Leitura em 08/12/2026 no KOMATSU_DS4_100: TSTC sem TCODE ZMM_FORECAST_SEMANAL, TADIR sem OBJ_NAME ZMM_FORECAST_SEMANAL, E071 sem essa transação. Criar na SE93 como transação de report para ZMMR_FORECAST_SEMANAL, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900805.",
+        "verification": [
+          "TSTC tem TCODE ZMM_FORECAST_SEMANAL com PGMNA ZMMR_FORECAST_SEMANAL.",
+          "TADIR tem R3TR TRAN ZMM_FORECAST_SEMANAL no pacote ZPKG_T3_MM_PURCHASE_ORDER.",
+          "E071 tem a transação numa request do GAP (DS4K900805 ou tarefa dela)."
+        ],
+        "validation_requested_at": "2026-12-08T20:33:24.509Z"
+      }
+    ],
+    "3": [
+      {
+        "id": "3.1",
+        "title": "Auditar requisitos da especificação contra o código",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "2.6",
+          "2.7"
+        ],
+        "guide": {
+          "goal": "Conferir requisito por requisito da especificação contra os objetos ativos.",
+          "steps": [
+            "Seguir a skill auditoria-desenvolvimento para o GAP020.",
+            "Gravar 03_review/AUDITORIA.md com requisito, objeto e evidência."
+          ],
+          "objects": [],
+          "references": [
+            "00_spec/EF_GAP-020_v1.docx",
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [],
+          "acceptance": [
+            "03_review/AUDITORIA.md com todos os requisitos mapeados e lacunas listadas."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_list_package_objects",
+            "adt_execute_sql_query"
+          ]
+        }
+      },
+      {
+        "id": "3.2",
+        "title": "Validar nomenclatura do workbook e elementos de dados",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Confirmar que os objetos do GAP seguem o workbook e a regra de elementos de dados.",
+          "steps": [
+            "Listar os objetos do GAP no pacote.",
+            "Conferir nomes contra o workbook e os textos EN/PT na DD04T.",
+            "Registrar o resultado em 03_review/."
+          ],
+          "objects": [],
+          "references": [
+            "KOMATSU/_workbook/workbook-komatsu.md"
+          ],
+          "constraints": [],
+          "acceptance": [
+            "Lista de objetos criados e reutilizados, com desvios justificados."
+          ],
+          "tools": [
+            "adt_list_package_objects",
+            "adt_execute_sql_query"
+          ]
+        }
+      },
+      {
+        "id": "3.3",
+        "title": "Documentar a exceção de Clean Core da J_1BTXIP1",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Registrar por que a leitura direta de J_1BTXIP1 é aceita.",
+          "steps": [
+            "Escrever em 03_review/ a exceção: não há CDS C1 para J_1BTXIP1, conforme a especificação."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Exceção registrada com a fonte na especificação."
+          ],
+          "tools": []
+        }
+      }
+    ],
+    "4": [
+      {
+        "id": "4.1",
+        "title": "Rodar ATC nos objetos do GAP",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "2.6"
+        ],
+        "guide": {
+          "goal": "Executar o ATC em todos os objetos do GAP.",
+          "steps": [
+            "Rodar adt_run_atc nos objetos do GAP.",
+            "Ler os achados com adt_read_atc_results e gravar em 04_atc/."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Resultado do ATC salvo em 04_atc/."
+          ],
+          "tools": [
+            "adt_run_atc",
+            "adt_read_atc_results"
+          ]
+        }
+      },
+      {
+        "id": "4.2",
+        "title": "Corrigir ou justificar os achados do ATC",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "4.1"
+        ],
+        "guide": {
+          "goal": "Zerar os achados prioritários do ATC.",
+          "steps": [
+            "Corrigir cada achado prioridade 1 e 2.",
+            "Justificar o que não puder ser corrigido.",
+            "Rodar o ATC de novo."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "ATC sem prioridade 1 e 2 sem justificativa."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_activate",
+            "adt_run_atc"
+          ]
+        }
+      }
+    ],
+    "5": [
+      {
+        "id": "5.1",
+        "title": "Executar ABAP Unit",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "2.5"
+        ],
+        "guide": {
+          "goal": "Rodar os testes unitários do programa e registrar a evidência.",
+          "steps": [
+            "Rodar adt_run_tests em ZMMR_FORECAST_SEMANAL.",
+            "Salvar o resultado em 05_testes/."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Todos os testes verdes, evidência em 05_testes/."
+          ],
+          "tools": [
+            "adt_run_tests"
+          ]
+        }
+      },
+      {
+        "id": "5.2",
+        "title": "Executar o cenário funcional no mandante 110",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "Executar a transação na SAP GUI do mandante 110 com a massa da tarefa 1.8 e guardar a evidência em 05_testes/.",
+        "verification": [
+          "Existe evidência do cenário em 05_testes/ (print do ALV ou arquivo gerado).",
+          "ZMMT_GAP020_AMB tem diretório cadastrado para o ambiente usado.",
+          "O pedido usado no cenário existe no mandante 110 e atende às regras de seleção."
+        ]
+      },
+      {
+        "id": "5.3",
+        "title": "Registrar e corrigir bugs encontrados",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Corrigir os bugs registrados nos testes.",
+          "steps": [
+            "Registrar cada bug em 05_testes/bugs/.",
+            "Corrigir, ativar e reexecutar o teste afetado."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Nenhum bug aberto sem justificativa."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_activate",
+            "adt_run_tests"
+          ]
+        }
+      }
+    ],
+    "6": [
+      {
+        "id": "6.1",
+        "title": "Gerar Especificação Técnica",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Gerar a ET do GAP no layout Numen/Komatsu.",
+          "steps": [
+            "Seguir a skill especificacao-tecnica-gap.",
+            "Salvar em 06_doc/."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "PDF da ET em 06_doc/ com trechos de código comprovando a spec."
+          ],
+          "tools": []
+        }
+      },
+      {
+        "id": "6.2",
+        "title": "Gerar Relatório de Testes",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Gerar o relatório de testes com evidências de ABAP Unit e ATC.",
+          "steps": [
+            "Seguir a skill relatorio-testes-gap.",
+            "Salvar em 06_doc/."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "PDF do relatório em 06_doc/."
+          ],
+          "tools": []
+        }
+      },
+      {
+        "id": "6.3",
+        "title": "Avaliar critério de cutover",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Decidir se o GAP precisa de plano de cutover.",
+          "steps": [
+            "Aplicar .cursor/skills/documentos-gap/criterio-cutover.md.",
+            "Gerar o plano só se algum critério tiver evidência."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Decisão registrada com a evidência ou a ressalva."
+          ],
+          "tools": []
+        }
+      }
+    ],
+    "7": [
+      {
+        "id": "7.1",
+        "title": "Sincronizar o Jira com a implementação final",
+        "status": "pendente",
+        "execution": "auto",
+        "guide": {
+          "goal": "Atualizar as User Stories do épico KS-8 com o que foi entregue.",
+          "steps": [
+            "Executar a skill jira-story-sync.",
+            "Atualizar jira-reference.json."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Histórias KS-289, KS-290 e KS-291 coerentes com a entrega."
+          ],
+          "tools": []
+        }
+      },
+      {
+        "id": "7.2",
+        "title": "Passar o gate de encerramento",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "7.1"
+        ],
+        "guide": {
+          "goal": "Encerrar o GAP no factory_orchestrator.",
+          "steps": [
+            "Executar o gate do estágio 7 com as evidências das etapas anteriores."
+          ],
+          "objects": [],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "gap.json com o estágio 7 concluído."
+          ],
+          "tools": [
+            "factory_orchestrator"
+          ]
+        }
+      }
+    ]
+  }
+}

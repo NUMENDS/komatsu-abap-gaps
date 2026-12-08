@@ -51,6 +51,10 @@ export class WizardTab {
     for (const client of this.clients) this.writeLatest(client);
   }
 
+  currentState(): unknown {
+    return this.latest?.result.structuredContent;
+  }
+
   waitForMessage(timeoutMs: number, signal: AbortSignal): Promise<string | null> {
     const queued = this.queue.shift();
     if (queued !== undefined) return Promise.resolve(queued);
@@ -87,6 +91,10 @@ export class WizardTab {
       for (const client of this.clients) client.write(": keep-alive\n\n");
     }, KEEP_ALIVE_MS).unref();
     return this.url;
+  }
+
+  pushMessage(message: string): void {
+    this.enqueue(message);
   }
 
   private enqueue(message: string): void {

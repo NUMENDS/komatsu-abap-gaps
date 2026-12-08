@@ -24,6 +24,7 @@ chats.tmp.json                # temporário na raiz: chat → GAP (não versiona
   projetos/
     <GAP-ID>__<slug>/         # gap_path
       gap.json
+      tarefas.json            # tarefas de cada etapa, criado após o aceite do plano
       00_spec/
       01_analise/
         transcrições/         # transcricao_<modulo>_<numero>-<AAAA-MM-DD>.md
@@ -158,8 +159,10 @@ O fluxo esperado é:
 4. Executar a skill `jira-story-sync`.
 5. Resolver eventuais pendências de identificação
    do GAP ou de sincronização.
-6. Iniciar a implementação do plano aprovado.
-7. Executar novamente a skill quando solicitado
+6. Registrar as tarefas de cada etapa em `tarefas.json`
+   (ver "Tarefas por etapa").
+7. Iniciar a implementação do plano aprovado.
+8. Executar novamente a skill quando solicitado
    durante ou após o desenvolvimento.
 
 A aprovação do plano não autoriza alterações
@@ -169,6 +172,31 @@ Não executar a sincronização para planos
 que ainda não tenham sido aprovados.
 
 Uma consulta de leitura para preencher o seletor de cards atribuídos ao usuário no wizard pode ocorrer antes da aprovação. Essa exceção não permite nenhuma mutação no Jira; todas as criações ou atualizações continuam bloqueadas até a aprovação explícita do plano.
+
+## Tarefas por etapa
+
+A tela "Etapas GAP" do Factory Wizard mostra, ao clicar em cada etapa do `factory_orchestrator`, as tarefas necessárias para concluí-la. Elas ficam em `<gap_path>/tarefas.json`, separado do `gap.json`, que é regravado pelo orquestrador.
+
+- Depois do aceite do plano e da sincronização com o Jira, chamar `save_factory_gap_tasks` (`komatsu-factory-wizard`) com `mode: "replace"`, `context` (sistema SAP, request, pacote e notas que valem para todas as tarefas) e `stages` com as tarefas de todas as etapas a partir da etapa atual. Cada tarefa tem `id` único (`<etapa>.<n>`), `title`, `status`, `execution` e, se útil, `detail`, `evidence` e `dependsOn`.
+- As tarefas saem do plano aprovado (objetos, ordem, testes, massa) e dos gates do orquestrador. Não criar tarefa fora do escopo aprovado.
+
+### Tarefa automática ou manual
+
+- `execution: "auto"`: a IA executa sozinha pelo chat, com as tools MCP (ABAP, Jira) e as skills do repositório. Exemplos: elemento de dados, tabela, classe de mensagens, programa, classe, CDS, testes unitários, ATC, ET e relatório de testes.
+- `execution: "manual"`: só o que nenhuma tool faz: SAP GUI, app Fiori, decisão de negócio ou sistema externo. Exemplos: custom fields no app, transação SE93, diálogo SM30 (SE54), massa por transação, teste funcional na GUI. Desenvolvimento que a IA faz pelo MCP é automático; a parte manual dele é a análise do usuário na confirmação.
+- Tarefa manual leva `verification`: o que ler no SAP (tabela, campo, valor) para provar que foi feita.
+- Tarefa automática exige `guide`, gravado na análise para a IA desenvolver sem reler o ambiente: `goal`, `steps` (ordem exata), `objects` (tipo, nome, ação, pacote, descrição com campos, tipos e textos), `references` (arquivo e seção, só para consulta), `constraints` (workbook, data-elements, clean-core, exceções aprovadas), `acceptance` (critérios verificáveis) e `tools` (tools MCP previstas). Escrever só o que é rastreável à spec, ao plano ou à leitura já feita.
+
+### Botões da aba e conclusão
+
+- Na aba, tarefa automática tem "Realizar tarefa" (pendente) ou "Continuar tarefa" (em andamento ou bloqueada), liberado quando o `dependsOn` está concluído. Ele manda ao chat `komatsu_factory_wizard_task_develop` ou `komatsu_factory_wizard_task_continue` com o contexto do GAP, o guia e o estado atual. Executar a partir dessa mensagem, sem refazer a análise. No continuar, ler antes o estado dos objetos no SAP e completar só o que falta.
+- Se parar no meio, gravar `em_andamento` com o que foi feito e o que falta em `detail`, para a próxima execução continuar daí. Se travar, usar `bloqueado` com o motivo.
+- Ao entregar, chamar `save_factory_gap_tasks` com `mode: "update"`, `status: "aguardando_confirmacao"` e `evidence`. A análise do desenvolvimento é do usuário: "Confirmar desenvolvimento" conclui, "Solicitar ajuste" devolve com `komatsu_factory_wizard_task_adjust`. A confirmação chega como `komatsu_factory_wizard_task_confirmed`.
+- Tarefa manual tem "Confirmar conclusão". Ela passa a `validando` e manda `komatsu_factory_wizard_task_validate`: validar no SAP só com leitura, usando `verification`. Se tudo existir, gravar `concluido` com `evidence` do que foi lido. Se faltar algo, gravar `pendente` com o que falta em `detail`.
+- O agente só grava `concluido` em tarefa `validando`; nos outros casos a tool recusa.
+- No `replace`, só entra como `concluido` tarefa que já estava confirmada ou tarefa manual com evidência já existente.
+- Se o plano mudar, regravar com `mode: "replace"` só as etapas afetadas.
+- Não editar o `tarefas.json` à mão nem pelo `gap.json`.
 
 ## 5. Responsabilidade da skill
 

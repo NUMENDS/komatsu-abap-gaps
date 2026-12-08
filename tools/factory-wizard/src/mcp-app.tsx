@@ -57,9 +57,27 @@ type Gap = {
   planMarkdown: string | null;
   planApproved: boolean | null;
   specAnswers?: Record<string, string>;
-  stages: Array<{ number: string; name: string; status: string }>;
+  stages: GapStage[];
   documents: string[];
 };
+
+type GapTask = {
+  id: string;
+  title: string;
+  status: string;
+  execution?: "auto" | "manual";
+  detail?: string;
+  evidence?: string;
+  dependsOn?: string[];
+  guide?: { goal: string };
+  development_requested_at?: string;
+  adjustment_note?: string;
+  confirmed_at?: string;
+};
+
+type TaskAction = "develop" | "confirm" | "adjust";
+
+type GapStage = { number: string; name: string; status: string; tasks?: GapTask[] };
 
 type Phase = "documents" | "analysis" | "plan_review" | "execution";
 type Screen = "start" | "documents" | "analysis" | "plan_review" | "execution";
@@ -68,6 +86,7 @@ type WizardState = {
   mode: "new" | "continue";
   gaps: Gap[];
   selectedGapId: string | null;
+  tasksRefresh?: boolean;
   workflow: {
     summary?: string;
     currentStage?: string;
@@ -117,6 +136,9 @@ type ThemeColors = {
   accentText: string;
   danger: string;
   success: string;
+  successText: string;
+  info: string;
+  infoText: string;
   warning: string;
 };
 
@@ -220,19 +242,33 @@ function capitalizeInitial(text: string): string {
   );
 }
 
-type StageProgress = "completed" | "inProgress" | "pending";
+type StageProgress = "completed" | "inProgress" | "awaiting" | "validating" | "blocked" | "pending";
 
 function stageProgress(status: string): StageProgress {
   const normalized = status.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLocaleLowerCase("pt-BR").replace(/[\s-]+/g, "_");
   if (["concluido", "concluida", "completed", "complete", "done", "finalizado", "finalizada"].includes(normalized)) return "completed";
   if (["em_andamento", "in_progress", "ongoing", "em_execucao", "in_execution"].includes(normalized)) return "inProgress";
+  if (["aguardando_confirmacao", "awaiting_confirmation", "em_revisao"].includes(normalized)) return "awaiting";
+  if (["validando", "validating"].includes(normalized)) return "validating";
+  if (["bloqueado", "bloqueada", "blocked"].includes(normalized)) return "blocked";
   return "pending";
 }
 
 function stageProgressLabel(progress: StageProgress): string {
   if (progress === "completed") return "Concluído";
   if (progress === "inProgress") return "Em andamento";
+  if (progress === "awaiting") return "Aguardando confirmação";
+  if (progress === "validating") return "Validando no SAP";
+  if (progress === "blocked") return "Bloqueado";
   return "Pendente";
+}
+
+function progressColor(progress: StageProgress, colors: ThemeColors): string {
+  if (progress === "completed") return colors.success;
+  if (progress === "inProgress" || progress === "validating") return colors.accent;
+  if (progress === "awaiting") return colors.warning;
+  if (progress === "blocked") return colors.danger;
+  return colors.muted;
 }
 
 function phaseToScreen(phase?: Phase): Screen {
@@ -278,6 +314,10 @@ function FactoryWizard() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const pendingDestination = useRef<"auto" | "documents" | "resume-gap" | "new-flow" | "answers-saved" | null>(null);
   const analyzeLocked = useRef(false);
+  const hasState = useRef(false);
+  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
+  const [taskBusy, setTaskBusy] = useState<string | null>(null);
+  const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
   const lastGapId = useRef<string | null>(null);
   const activeEpicProcessKey = useRef("new");
   const assignedEpicLookupProcess = useRef<string | null>(null);
@@ -294,6 +334,17 @@ function FactoryWizard() {
       createdApp.ontoolresult = (result) => {
         const nextState = decodeWizardState(result);
         if (!nextState) return;
+        if (nextState.tasksRefresh && hasState.current) {
+          setState((current) => current && {
+            ...current,
+            gaps: current.gaps.map((gap) => {
+              const refreshed = nextState.gaps.find((item) => item.gapId === gap.gapId);
+              return refreshed ? { ...gap, stages: refreshed.stages } : gap;
+            })
+          });
+          return;
+        }
+        hasState.current = true;
         setState(nextState);
         const indicatedEpic = nextState.workflow.jiraLookup;
         if (indicatedEpic?.key && isEpic(indicatedEpic.issueType) && (nextState.workflow.jiraEpics ?? nextState.workflow.jiraCards ?? []).some((epic) => epic.key === indicatedEpic.key && isEpic(epic.issueType))) {
@@ -351,12 +402,14 @@ function FactoryWizard() {
     ? {
         background: "#15181e", surface: "#20252d", surfaceRaised: "#292f39",
         text: "#f4f6fa", muted: "#bbc3cf", border: "#48515f", accent: "#f0b323",
-        accentText: "#171717", danger: "#ffb4ab", success: "#8fe0ae", warning: "#ffd37a"
+        accentText: "#171717", danger: "#ffb4ab", success: "#8fe0ae", successText: "#102216",
+        info: "#7eb6ff", infoText: "#07111f", warning: "#ffd37a"
       }
     : {
         background: "#ffffff", surface: "#f5f7fa", surfaceRaised: "#ffffff",
         text: "#17202b", muted: "#526071", border: "#c7ced8", accent: "#d69b00",
-        accentText: "#171717", danger: "#b42318", success: "#16803c", warning: "#936500"
+        accentText: "#171717", danger: "#b42318", success: "#16803c", successText: "#ffffff",
+        info: "#1d4e89", infoText: "#ffffff", warning: "#936500"
       };
 
   const selectedGap = useMemo(
@@ -366,6 +419,33 @@ function FactoryWizard() {
   const answersDirty = Object.keys({ ...savedAnswers, ...answers }).some(
     (key) => (answers[key] ?? "") !== (savedAnswers[key] ?? "")
   );
+
+  async function runTaskAction(taskId: string, action: TaskAction, note?: string): Promise<boolean> {
+    if (!app || !selectedGap || taskBusy) return false;
+    const toolName = action === "develop"
+      ? "request_factory_task_development"
+      : action === "adjust"
+        ? "request_factory_task_adjustment"
+        : "confirm_factory_gap_task";
+    setTaskBusy(taskId);
+    setTaskErrors(({ [taskId]: _previous, ...rest }) => rest);
+    try {
+      const result = await app.callServerTool({
+        name: toolName,
+        arguments: { gapId: selectedGap.gapId, taskId, ...(note ? { note } : {}) }
+      });
+      if (result.isError) {
+        const detail = result.content.find((item) => item.type === "text");
+        throw new Error(detail?.type === "text" ? detail.text : "O servidor do wizard recusou a ação.");
+      }
+      return true;
+    } catch (failure) {
+      setTaskErrors((current) => ({ ...current, [taskId]: failure instanceof Error ? failure.message : "Falha ao executar a ação." }));
+      return false;
+    } finally {
+      setTaskBusy(null);
+    }
+  }
 
   function updateAnswer(questionId: string, value: string) {
     const nextAnswers = { ...answers, [questionId]: value };
@@ -920,15 +1000,38 @@ function FactoryWizard() {
         <>
           {selectedGap && <ContextHeader gap={selectedGap} stage={state.workflow.currentStage} colors={colors} />}
           <button type="button" onClick={goBackToPreviousStep} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text, marginBottom: 12 }}>Voltar para etapa anterior</button>
-          {selectedGap?.stages.length ? <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}><h2 style={styles.heading}>Etapas do GAP</h2><ol style={styles.stageList}>{selectedGap.stages.map((stage) => {
+          {selectedGap?.stages.length ? <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}><h2 style={styles.heading}>Etapas do GAP</h2><p style={{ ...styles.help, color: colors.muted }}>Clique em uma etapa para ver as tarefas necessárias para concluí-la.</p><ol style={styles.stageList}>{selectedGap.stages.map((stage) => {
             const progress = stageProgress(stage.status);
-            const progressColor = progress === "completed" ? colors.success : progress === "inProgress" ? colors.accent : colors.muted;
-            return <li key={stage.number} style={{ ...styles.stageRow, ...(progress === "inProgress" ? { background: colors.surfaceRaised, borderLeft: `3px solid ${colors.accent}` } : {}) }}>
-              <span style={styles.stageDetails}>
-                <input type="checkbox" checked={progress === "completed"} readOnly aria-label={`${capitalizeInitial(stage.name)}: ${stageProgressLabel(progress)}`} style={{ width: 18, height: 18, margin: 0, flex: "0 0 auto", accentColor: progressColor }} />
-                <strong style={{ color: progress === "inProgress" ? colors.accent : progress === "completed" ? colors.success : colors.text }}>{capitalizeInitial(stage.name)}</strong>
-              </span>
-              <span style={{ ...styles.stageStatus, color: progressColor }}>{progress === "inProgress" && <span aria-hidden="true">⟳ </span>}{stageProgressLabel(progress)}</span>
+            const color = progressColor(progress, colors);
+            const tasks = stage.tasks ?? [];
+            const allTasks = selectedGap.stages.flatMap((item) => item.tasks ?? []);
+            const doneTasks = tasks.filter((task) => stageProgress(task.status) === "completed").length;
+            const expandKey = `${selectedGap.gapId}:${stage.number}`;
+            const expanded = expandedStages[expandKey] ?? progress === "inProgress";
+            const panelId = `stage-tasks-${stage.number}`;
+            return <li key={stage.number} style={{ ...styles.stageItem, ...(progress === "inProgress" ? { background: colors.surfaceRaised, borderLeft: `3px solid ${colors.accent}` } : {}) }}>
+              <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpandedStages({ ...expandedStages, [expandKey]: !expanded })} style={{ ...styles.stageRow, ...styles.stageToggle, color: colors.text }}>
+                <span style={styles.stageDetails}>
+                  <span aria-hidden="true" style={{ ...styles.stageChevron, color: colors.muted, transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>
+                  <span role="img" aria-label={stageProgressLabel(progress)} style={{ ...styles.stageCheck, borderColor: color, background: progress === "completed" ? color : "transparent", color: colors.accentText }}>{progress === "completed" ? "✓" : ""}</span>
+                  <strong style={{ color: progress === "pending" ? colors.text : color }}>{capitalizeInitial(stage.name)}</strong>
+                  {tasks.length > 0 && <span style={{ ...styles.taskCounter, borderColor: colors.border, color: colors.muted }}>{doneTasks}/{tasks.length}</span>}
+                </span>
+                <span style={{ ...styles.stageStatus, color }}>{progress === "inProgress" && <span aria-hidden="true">⟳ </span>}{stageProgressLabel(progress)}</span>
+              </button>
+              {expanded && <div id={panelId} style={styles.taskPanel}>
+                {tasks.length
+                  ? <ul style={styles.taskList}>{tasks.map((task) => <TaskRow
+                      key={task.id}
+                      task={task}
+                      allTasks={allTasks}
+                      colors={colors}
+                      busy={taskBusy === task.id}
+                      error={taskErrors[task.id]}
+                      onAction={(action, note) => runTaskAction(task.id, action, note)}
+                    />)}</ul>
+                  : <p style={{ ...styles.help, color: colors.muted, margin: 0 }}>{selectedGap.planApproved ? "As tarefas desta etapa ainda não foram detalhadas pelo agente." : "As tarefas são detalhadas depois do aceite do plano de desenvolvimento."}</p>}
+              </div>}
             </li>;
           })}</ol></section> : null}
           <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}><h2 style={styles.heading}>{state.workflow.currentStage ?? "Etapa atual do GAP"}</h2>{state.workflow.summary && <p>{state.workflow.summary}</p>}{state.workflow.dependencies.map((dependency, index) => <p key={`${dependency}-${index}`}>• {dependency}</p>)}</section>
@@ -964,6 +1067,98 @@ function Progress({ active, colors, canViewPlan, canViewExecution, onNavigate }:
       style={{ ...styles.progressItem, border: 0, padding: 0, background: "transparent", font: "inherit", cursor: item.available ? "pointer" : "not-allowed", opacity: item.available ? 1 : 0.55, color: item.screen === active || index < activeIndex ? colors.accent : colors.muted }}
     ><span style={{ ...styles.progressDot, background: item.screen === active || index < activeIndex ? colors.accent : colors.surfaceRaised, color: item.screen === active || index < activeIndex ? colors.accentText : colors.muted }}>{index + 1}</span><span>{item.label}</span></button>)}
   </nav>;
+}
+
+function TaskRow({ task, allTasks, colors, busy, error, onAction }: {
+  task: GapTask;
+  allTasks: GapTask[];
+  colors: ThemeColors;
+  busy: boolean;
+  error?: string;
+  onAction: (action: TaskAction, note?: string) => Promise<boolean>;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [adjusting, setAdjusting] = useState(false);
+  const [note, setNote] = useState("");
+  const progress = stageProgress(task.status);
+  const color = progressColor(progress, colors);
+  const automatic = task.execution === "auto" && Boolean(task.guide);
+  const pendingDependencies = (task.dependsOn ?? []).filter((id) => stageProgress(allTasks.find((item) => item.id === id)?.status ?? "") !== "completed");
+  const canDevelop = automatic && (progress === "pending" || progress === "inProgress" || progress === "blocked");
+  const started = progress !== "pending";
+  const requested = canDevelop && progress === "inProgress" && Boolean(task.development_requested_at);
+  const canConfirm = progress === "awaiting" || (!automatic && progress !== "completed" && progress !== "validating");
+  const secondary = { ...styles.taskButton, background: "transparent", borderColor: colors.border, color: colors.text };
+  const primary = { ...styles.taskButton, background: colors.accent, borderColor: colors.accent, color: colors.accentText };
+  const resume = { ...styles.taskButton, background: colors.info, borderColor: colors.info, color: colors.infoText };
+  const approve = { ...styles.taskButton, background: colors.success, borderColor: colors.success, color: colors.successText };
+
+  async function confirm() {
+    if (await onAction("confirm")) setConfirming(false);
+  }
+
+  async function sendAdjustment() {
+    if (!note.trim()) return;
+    if (await onAction("adjust", note.trim())) {
+      setAdjusting(false);
+      setNote("");
+    }
+  }
+
+  return <li style={{ ...styles.taskRow, borderColor: colors.border }}>
+    <div style={styles.taskHeader}>
+      <span style={styles.stageDetails}>
+        <input type="checkbox" checked={progress === "completed"} readOnly aria-label={`${task.title}: ${stageProgressLabel(progress)}`} style={{ width: 16, height: 16, margin: 0, flex: "0 0 auto", accentColor: color }} />
+        <span style={{ minWidth: 0 }}>
+          <span style={{ color: colors.muted, marginRight: 6 }}>{task.id}</span>
+          <span style={{ color: progress === "completed" ? colors.muted : colors.text, textDecoration: progress === "completed" ? "line-through" : "none" }}>{capitalizeInitial(task.title)}</span>
+          <span style={{ ...styles.taskBadge, borderColor: automatic ? colors.accent : colors.border, color: automatic ? colors.accent : colors.muted }}>{automatic ? "Automática · IA" : "Manual"}</span>
+          {task.detail && <span style={{ ...styles.taskDetail, color: colors.muted }}>{task.detail}</span>}
+          {task.evidence && <span style={{ ...styles.taskDetail, color: colors.muted }}>Evidência: {task.evidence}</span>}
+          {task.adjustment_note && progress !== "completed" && <span style={{ ...styles.taskDetail, color: colors.muted }}>Último ajuste solicitado: {task.adjustment_note}</span>}
+          {task.confirmed_at && <span style={{ ...styles.taskDetail, color: colors.muted }}>Confirmado em {new Date(task.confirmed_at).toLocaleString("pt-BR")}</span>}
+        </span>
+      </span>
+      <span style={{ ...styles.stageStatus, fontSize: 13, color }}>{stageProgressLabel(progress)}</span>
+    </div>
+
+    {(canDevelop || canConfirm) && !confirming && !adjusting && <div style={styles.taskActions}>
+      {canDevelop && <button
+        type="button"
+        disabled={busy || pendingDependencies.length > 0}
+        aria-busy={busy}
+        title={pendingDependencies.length ? `Depende de ${pendingDependencies.join(", ")}` : undefined}
+        onClick={() => void onAction("develop")}
+        style={started ? resume : primary}
+      >{busy ? "Enviando ao chat…" : started ? "Continuar tarefa" : "Realizar tarefa"}</button>}
+      {canDevelop && pendingDependencies.length > 0 && <span style={{ ...styles.taskDetail, marginTop: 0, color: colors.muted }}>Aguardando confirmação de {pendingDependencies.join(", ")}</span>}
+      {requested && !busy && <span style={{ ...styles.taskDetail, marginTop: 0, color: colors.muted }}>Contexto enviado ao chat. Se a IA parar no meio, clique de novo para continuar de onde parou.</span>}
+      {canConfirm && <button type="button" disabled={busy} onClick={() => setConfirming(true)} style={approve}>{automatic ? "Confirmar desenvolvimento" : "Confirmar conclusão"}</button>}
+      {progress === "awaiting" && automatic && <button type="button" disabled={busy} onClick={() => setAdjusting(true)} style={secondary}>Solicitar ajuste</button>}
+    </div>}
+    {progress === "validating" && <p style={{ ...styles.taskDetail, margin: "6px 0 2px 26px", color: colors.muted }}>A IA está lendo o SAP para validar esta tarefa. Ela fica concluída só se tudo for encontrado.</p>}
+
+    {confirming && <div style={{ ...styles.taskConfirm, borderColor: colors.border }}>
+      <p style={{ margin: 0 }}>{automatic
+        ? "Confirmo que revisei o desenvolvimento no SAP e ele atende aos critérios de aceite desta tarefa."
+        : "Confirmo que realizei esta tarefa manual. A IA vai ler o SAP para validar antes de concluir."}</p>
+      <div style={styles.taskActions}>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void confirm()} style={approve}>{busy ? "Confirmando…" : "Confirmar"}</button>
+        <button type="button" disabled={busy} onClick={() => setConfirming(false)} style={secondary}>Cancelar</button>
+      </div>
+    </div>}
+
+    {adjusting && <div style={{ ...styles.taskConfirm, borderColor: colors.border }}>
+      <label htmlFor={`adjust-${task.id}`} style={{ fontWeight: 600 }}>O que precisa ser ajustado?</label>
+      <textarea id={`adjust-${task.id}`} value={note} onChange={(event) => setNote(event.target.value)} style={{ ...styles.textarea, minHeight: 70, margin: "6px 0", background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
+      <div style={styles.taskActions}>
+        <button type="button" disabled={busy || !note.trim()} aria-busy={busy} onClick={() => void sendAdjustment()} style={primary}>{busy ? "Enviando…" : "Enviar ajuste ao chat"}</button>
+        <button type="button" disabled={busy} onClick={() => setAdjusting(false)} style={secondary}>Cancelar</button>
+      </div>
+    </div>}
+
+    {error && <p role="alert" style={{ ...styles.taskDetail, color: colors.danger }}>{error}</p>}
+  </li>;
 }
 
 function ContextHeader({ gap, stage, colors }: { gap: Gap; stage?: string; colors: ThemeColors }) {
@@ -1136,7 +1331,7 @@ const styles: Record<string, CSSProperties> = {
   context: { display: "flex", flexWrap: "wrap", gap: "8px 18px", padding: 12, border: "1px solid", borderRadius: 10, marginBottom: 14 },
   progress: { display: "flex", flexWrap: "wrap", gap: 10, margin: "0 0 18px" }, progressItem: { display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 650 }, progressDot: { display: "inline-flex", width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 99, fontWeight: 800 },
   notice: { border: "1px solid", borderRadius: 9, padding: "10px 12px", margin: "10px 0", fontSize: 14 }, noticeList: { marginBottom: 12 }, fieldError: { margin: "6px 0", fontWeight: 600, fontSize: 14 },
-  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, stageList: { margin: 0, paddingLeft: 24 }, stageRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #667080", padding: "10px 8px", borderRadius: 6 }, stageDetails: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, stageStatus: { display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontWeight: 650 }, markdown: { maxHeight: 520, overflowY: "auto", border: "1px solid", borderRadius: 10, padding: 18, margin: "12px 0", whiteSpace: "normal" }, planHeading: { lineHeight: 1.3, margin: "18px 0 8px" }, planParagraph: { margin: "8px 0" }, planBullet: { margin: "4px 0 4px 14px" },
+  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, stageList: { margin: 0, paddingLeft: 24 }, stageRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #667080", padding: "10px 8px", borderRadius: 6 }, stageItem: { borderRadius: 6 }, stageToggle: { width: "100%", background: "transparent", border: 0, borderBottom: "1px solid #667080", font: "inherit", textAlign: "left", cursor: "pointer" }, stageChevron: { display: "inline-block", width: 12, flex: "0 0 auto", transition: "transform 120ms ease" }, stageCheck: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, flex: "0 0 auto", border: "2px solid", borderRadius: 3, fontSize: 12, fontWeight: 800, lineHeight: 1 }, taskCounter: { border: "1px solid", borderRadius: 999, padding: "1px 8px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }, taskPanel: { padding: "8px 8px 12px 34px" }, taskList: { listStyle: "none", margin: 0, padding: 0 }, taskRow: { padding: "7px 0", borderBottom: "1px dashed" }, taskHeader: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }, taskDetail: { display: "block", fontSize: 13, marginTop: 2 }, taskBadge: { display: "inline-block", marginLeft: 8, border: "1px solid", borderRadius: 999, padding: "0 7px", fontSize: 11, fontWeight: 650, verticalAlign: "middle", whiteSpace: "nowrap" }, taskActions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "8px 0 2px 26px" }, taskButton: { border: "1px solid", borderRadius: 6, padding: "5px 12px", font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer" }, taskConfirm: { margin: "8px 0 2px 26px", padding: "10px 12px", border: "1px solid", borderRadius: 8, fontSize: 14 }, stageDetails: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, stageStatus: { display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontWeight: 650 }, markdown: { maxHeight: 520, overflowY: "auto", border: "1px solid", borderRadius: 10, padding: 18, margin: "12px 0", whiteSpace: "normal" }, planHeading: { lineHeight: 1.3, margin: "18px 0 8px" }, planParagraph: { margin: "8px 0" }, planBullet: { margin: "4px 0 4px 14px" },
   markdownList: { margin: "8px 0", paddingLeft: 24 }, markdownTableWrap: { maxWidth: "100%", overflowX: "auto", margin: "12px 0" }, markdownTable: { borderCollapse: "collapse", width: "100%", fontSize: 14 }, markdownCell: { border: "1px solid", padding: "8px 10px", verticalAlign: "top" }, markdownCode: { overflowX: "auto", border: "1px solid", borderRadius: 8, padding: 12, fontSize: 13, lineHeight: 1.5, whiteSpace: "pre" }, markdownInlineCode: { borderRadius: 4, padding: "2px 5px", fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace", fontSize: "0.9em" }, markdownQuote: { borderLeft: "3px solid", margin: "12px 0", padding: "2px 12px" }
 };
 
