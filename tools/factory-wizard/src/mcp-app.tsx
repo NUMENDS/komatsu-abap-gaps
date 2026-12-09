@@ -1,8 +1,13 @@
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { StrictMode, useMemo, useRef, useState } from "react";
-import type { CSSProperties, DragEvent, ReactNode } from "react";
+import type { CSSProperties, DragEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { useWizardHost } from "./wizard-host";
+import { clearAnalysisDraft, readAnalysisDraft, writeAnalysisDraft } from "./analysis-draft";
+import { ControlTower } from "./control-tower/ControlTower";
+import { MarkdownPreview, capitalizeInitial, gapTheme } from "./shared-gap-ui";
+import { GapStageList, useGapStageExpansion } from "./GapStageList";
+import type { GapStage, TaskAction, ThemeColors } from "./shared-gap-ui";
 
 type Question = {
   id: string;
@@ -61,29 +66,12 @@ type Gap = {
   documents: string[];
 };
 
-type GapTask = {
-  id: string;
-  title: string;
-  status: string;
-  execution?: "auto" | "manual";
-  detail?: string;
-  evidence?: string;
-  dependsOn?: string[];
-  guide?: { goal: string };
-  development_requested_at?: string;
-  adjustment_note?: string;
-  confirmed_at?: string;
-};
-
-type TaskAction = "develop" | "confirm" | "adjust";
-
-type GapStage = { number: string; name: string; status: string; tasks?: GapTask[] };
-
 type Phase = "documents" | "analysis" | "plan_review" | "execution";
 type Screen = "start" | "documents" | "analysis" | "plan_review" | "execution";
 
 type WizardState = {
   mode: "new" | "continue";
+  intakeOnly?: boolean;
   gaps: Gap[];
   selectedGapId: string | null;
   tasksRefresh?: boolean;
@@ -124,59 +112,6 @@ type StagedFile = {
   primary: boolean;
   role: "functional_spec" | "technical_spec" | "supporting";
 };
-
-type ThemeColors = {
-  background: string;
-  surface: string;
-  surfaceRaised: string;
-  text: string;
-  muted: string;
-  border: string;
-  accent: string;
-  accentText: string;
-  danger: string;
-  success: string;
-  successText: string;
-  info: string;
-  infoText: string;
-  warning: string;
-};
-
-const ANALYSIS_DRAFT_STORAGE_PREFIX = "komatsu-factory-wizard:analysis-draft:";
-
-function analysisDraftStorageKey(gapId: string | null): string {
-  return `${ANALYSIS_DRAFT_STORAGE_PREFIX}${encodeURIComponent(gapId ?? "new")}`;
-}
-
-function readAnalysisDraft(gapId: string | null): Record<string, string> {
-  try {
-    const serialized = window.localStorage.getItem(analysisDraftStorageKey(gapId));
-    if (!serialized) return {};
-    const value: unknown = JSON.parse(serialized);
-    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-    return Object.fromEntries(
-      Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string")
-    );
-  } catch {
-    return {};
-  }
-}
-
-function writeAnalysisDraft(gapId: string | null, answers: Record<string, string>): void {
-  try {
-    window.localStorage.setItem(analysisDraftStorageKey(gapId), JSON.stringify(answers));
-  } catch {
-    // The host may disable browser storage; in-memory form state still works for this render.
-  }
-}
-
-function clearAnalysisDraft(gapId: string | null): void {
-  try {
-    window.localStorage.removeItem(analysisDraftStorageKey(gapId));
-  } catch {
-    // The host may disable browser storage.
-  }
-}
 
 function decodeWizardState(result: CallToolResult): WizardState | null {
   let value: unknown = result.structuredContent;
@@ -236,41 +171,6 @@ function isEpic(issueType?: string): boolean {
     issueType?.trim().toLocaleLowerCase("pt-BR") === "épico";
 }
 
-function capitalizeInitial(text: string): string {
-  return text.replace(/^(\s*)(\p{L})/u, (_match, spacing: string, letter: string) =>
-    `${spacing}${letter.toLocaleUpperCase("pt-BR")}`
-  );
-}
-
-type StageProgress = "completed" | "inProgress" | "awaiting" | "validating" | "blocked" | "pending";
-
-function stageProgress(status: string): StageProgress {
-  const normalized = status.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLocaleLowerCase("pt-BR").replace(/[\s-]+/g, "_");
-  if (["concluido", "concluida", "completed", "complete", "done", "finalizado", "finalizada"].includes(normalized)) return "completed";
-  if (["em_andamento", "in_progress", "ongoing", "em_execucao", "in_execution"].includes(normalized)) return "inProgress";
-  if (["aguardando_confirmacao", "awaiting_confirmation", "em_revisao"].includes(normalized)) return "awaiting";
-  if (["validando", "validating"].includes(normalized)) return "validating";
-  if (["bloqueado", "bloqueada", "blocked"].includes(normalized)) return "blocked";
-  return "pending";
-}
-
-function stageProgressLabel(progress: StageProgress): string {
-  if (progress === "completed") return "Concluído";
-  if (progress === "inProgress") return "Em andamento";
-  if (progress === "awaiting") return "Aguardando confirmação";
-  if (progress === "validating") return "Validando no SAP";
-  if (progress === "blocked") return "Bloqueado";
-  return "Pendente";
-}
-
-function progressColor(progress: StageProgress, colors: ThemeColors): string {
-  if (progress === "completed") return colors.success;
-  if (progress === "inProgress" || progress === "validating") return colors.accent;
-  if (progress === "awaiting") return colors.warning;
-  if (progress === "blocked") return colors.danger;
-  return colors.muted;
-}
-
 function phaseToScreen(phase?: Phase): Screen {
   if (phase === "analysis") return "analysis";
   if (phase === "plan_review") return "plan_review";
@@ -315,7 +215,7 @@ function FactoryWizard() {
   const pendingDestination = useRef<"auto" | "documents" | "resume-gap" | "new-flow" | "answers-saved" | null>(null);
   const analyzeLocked = useRef(false);
   const hasState = useRef(false);
-  const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>({});
+  const stageExpansion = useGapStageExpansion();
   const [taskBusy, setTaskBusy] = useState<string | null>(null);
   const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
   const lastGapId = useRef<string | null>(null);
@@ -398,19 +298,7 @@ function FactoryWizard() {
     }
   });
 
-  const colors: ThemeColors = theme === "dark"
-    ? {
-        background: "#15181e", surface: "#20252d", surfaceRaised: "#292f39",
-        text: "#f4f6fa", muted: "#bbc3cf", border: "#48515f", accent: "#f0b323",
-        accentText: "#171717", danger: "#ffb4ab", success: "#8fe0ae", successText: "#102216",
-        info: "#7eb6ff", infoText: "#07111f", warning: "#ffd37a"
-      }
-    : {
-        background: "#ffffff", surface: "#f5f7fa", surfaceRaised: "#ffffff",
-        text: "#17202b", muted: "#526071", border: "#c7ced8", accent: "#d69b00",
-        accentText: "#171717", danger: "#b42318", success: "#16803c", successText: "#ffffff",
-        info: "#1d4e89", infoText: "#ffffff", warning: "#936500"
-      };
+  const colors = gapTheme(theme);
 
   const selectedGap = useMemo(
     () => state?.gaps.find((gap) => gap.gapId === selectedGapId) ?? null,
@@ -688,7 +576,10 @@ function FactoryWizard() {
         replaceDocuments,
         replaceEpic,
         action: workMode === "new" ? "start_intake" : "update_gap_context",
-        instruction: "Siga AGENTS.md e as skills existentes. Para validar um épico escolhido, use o issueType já retornado em workflow.jiraEpics; não repita consultas Jira para um épico já validado. Não consulte o Jira ao selecionar ou enviar especificação. A única consulta permitida neste processo é a listagem de épicos atribuídos disparada uma vez pela interface após “Novo GAP” ou “Trocar épico relacionado”. Apresente problemas como validationMessages no workflow e não avance enquanto houver bloqueadores. Na análise, reporte somente definições rastreáveis à especificação; transforme lacunas e ambiguidades em perguntas sem inferir valores. O envio não aprova o plano nem autoriza gravação no Jira. Para GAP novo, depois que o kickoff criar a pasta e o gapId estiver confirmado, grave a referência local do épico escolhido usando save_factory_jira_reference (isso só altera jira-reference.json, não o Jira). Ao terminar, reabra open_factory_wizard preservando workflow.jiraEpics e os dados atuais da fase; não consulte novamente o Jira ao reabrir."
+        instruction: "Siga AGENTS.md e as skills existentes. Para validar um épico escolhido, use o issueType já retornado em workflow.jiraEpics; não repita consultas Jira para um épico já validado. Não consulte o Jira ao selecionar ou enviar especificação. A única consulta permitida neste processo é a listagem de épicos atribuídos disparada uma vez pela interface após “Novo GAP” ou “Trocar épico relacionado”. Apresente problemas como validationMessages no workflow e não avance enquanto houver bloqueadores. Na análise, reporte somente definições rastreáveis à especificação; transforme lacunas e ambiguidades em perguntas sem inferir valores. O envio não aprova o plano nem autoriza gravação no Jira. Para GAP novo, depois que o kickoff criar a pasta e o gapId estiver confirmado, grave a referência local do épico escolhido usando save_factory_jira_reference (isso só altera jira-reference.json, não o Jira). " +
+          (state?.intakeOnly
+            ? "Após um Intake válido, registre os artefatos de análise e retorne à Control Tower com open_factory_control_tower e o gapId confirmado. Se o Intake falhar, atualize o Wizard com intakeOnly=true, os épicos já coletados e as mensagens de validação."
+            : "Ao terminar, reabra open_factory_wizard preservando workflow.jiraEpics e os dados atuais da fase; não consulte novamente o Jira ao reabrir.")
       };
       const result = await app?.sendMessage({
         role: "user",
@@ -821,10 +712,10 @@ function FactoryWizard() {
       <header style={styles.header}>
         <p style={{ ...styles.eyebrow, color: colors.accent }}>KOMATSU · FACTORY ORCHESTRATOR</p>
         <h1 style={styles.title}>Assistente de desenvolvimento</h1>
-        <p style={{ ...styles.subtitle, color: colors.muted }}>Retome um GAP ou inicie um desenvolvimento novo.</p>
+        <p style={{ ...styles.subtitle, color: colors.muted }}>{state.intakeOnly ? "Envie a documentação para iniciar um novo GAP." : "Retome um GAP ou inicie um desenvolvimento novo."}</p>
       </header>
 
-      {screen !== "start" && <Progress
+      {screen !== "start" && !state.intakeOnly && <Progress
         active={screen}
         colors={colors}
         canViewPlan={Boolean(state.workflow.planMarkdown || selectedGap?.planMarkdown)}
@@ -832,7 +723,10 @@ function FactoryWizard() {
         onNavigate={setScreen}
       />}
       {errorMessage && <Notice message={errorMessage} kind="error" colors={colors} />}
-      {waitingForAgent && <Notice message="Solicitação enviada. Aguardando o agente atualizar esta etapa…" kind="info" colors={colors} />}
+      {waitingForAgent && <Notice message={state.intakeOnly && pendingDestination.current === "new-flow"
+        ? "Documentação enviada. O novo GAP será exibido na Control Tower depois do Intake."
+        : "Solicitação enviada. Aguardando o agente atualizar esta etapa…"} kind="info" colors={colors} />}
+      {state.intakeOnly && <p><a href="/control-tower" style={{ color: colors.accent }}>Voltar à Control Tower</a></p>}
       <ValidationNotices messages={state.workflow.validationMessages} colors={colors} />
 
       {screen === "start" && (
@@ -843,11 +737,11 @@ function FactoryWizard() {
               <button type="button" onClick={startNewGap} style={{ ...styles.choice, background: workMode === "new" ? colors.surfaceRaised : colors.surface, borderColor: workMode === "new" ? colors.accent : colors.border, color: colors.text }}>
                 <strong>Novo GAP</strong><span style={{ color: colors.muted }}>Enviar especificações e iniciar a análise</span>
               </button>
-              <button type="button" onClick={() => setWorkMode("continue")} style={{ ...styles.choice, background: workMode === "continue" ? colors.surfaceRaised : colors.surface, borderColor: workMode === "continue" ? colors.accent : colors.border, color: colors.text }}>
+              {!state.intakeOnly && <button type="button" onClick={() => setWorkMode("continue")} style={{ ...styles.choice, background: workMode === "continue" ? colors.surfaceRaised : colors.surface, borderColor: workMode === "continue" ? colors.accent : colors.border, color: colors.text }}>
                 <strong>Continuar GAP</strong><span style={{ color: colors.muted }}>Retomar a etapa e as pendências existentes</span>
-              </button>
+              </button>}
             </div>
-            {workMode === "continue" && (
+            {!state.intakeOnly && workMode === "continue" && (
               <>
                 {state.gaps.length ? (
                   <label style={styles.label}>
@@ -1000,40 +894,11 @@ function FactoryWizard() {
         <>
           {selectedGap && <ContextHeader gap={selectedGap} stage={state.workflow.currentStage} colors={colors} />}
           <button type="button" onClick={goBackToPreviousStep} style={{ ...styles.buttonSecondary, borderColor: colors.border, color: colors.text, marginBottom: 12 }}>Voltar para etapa anterior</button>
-          {selectedGap?.stages.length ? <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}><h2 style={styles.heading}>Etapas do GAP</h2><p style={{ ...styles.help, color: colors.muted }}>Clique em uma etapa para ver as tarefas necessárias para concluí-la.</p><ol style={styles.stageList}>{selectedGap.stages.map((stage) => {
-            const progress = stageProgress(stage.status);
-            const color = progressColor(progress, colors);
-            const tasks = stage.tasks ?? [];
-            const allTasks = selectedGap.stages.flatMap((item) => item.tasks ?? []);
-            const doneTasks = tasks.filter((task) => stageProgress(task.status) === "completed").length;
-            const expandKey = `${selectedGap.gapId}:${stage.number}`;
-            const expanded = expandedStages[expandKey] ?? progress === "inProgress";
-            const panelId = `stage-tasks-${stage.number}`;
-            return <li key={stage.number} style={{ ...styles.stageItem, ...(progress === "inProgress" ? { background: colors.surfaceRaised, borderLeft: `3px solid ${colors.accent}` } : {}) }}>
-              <button type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpandedStages({ ...expandedStages, [expandKey]: !expanded })} style={{ ...styles.stageRow, ...styles.stageToggle, color: colors.text }}>
-                <span style={styles.stageDetails}>
-                  <span aria-hidden="true" style={{ ...styles.stageChevron, color: colors.muted, transform: expanded ? "rotate(90deg)" : "none" }}>▸</span>
-                  <span role="img" aria-label={stageProgressLabel(progress)} style={{ ...styles.stageCheck, borderColor: color, background: progress === "completed" ? color : "transparent", color: colors.accentText }}>{progress === "completed" ? "✓" : ""}</span>
-                  <strong style={{ color: progress === "pending" ? colors.text : color }}>{capitalizeInitial(stage.name)}</strong>
-                  {tasks.length > 0 && <span style={{ ...styles.taskCounter, borderColor: colors.border, color: colors.muted }}>{doneTasks}/{tasks.length}</span>}
-                </span>
-                <span style={{ ...styles.stageStatus, color }}>{progress === "inProgress" && <span aria-hidden="true">⟳ </span>}{stageProgressLabel(progress)}</span>
-              </button>
-              {expanded && <div id={panelId} style={styles.taskPanel}>
-                {tasks.length
-                  ? <ul style={styles.taskList}>{tasks.map((task) => <TaskRow
-                      key={task.id}
-                      task={task}
-                      allTasks={allTasks}
-                      colors={colors}
-                      busy={taskBusy === task.id}
-                      error={taskErrors[task.id]}
-                      onAction={(action, note) => runTaskAction(task.id, action, note)}
-                    />)}</ul>
-                  : <p style={{ ...styles.help, color: colors.muted, margin: 0 }}>{selectedGap.planApproved ? "As tarefas desta etapa ainda não foram detalhadas pelo agente." : "As tarefas são detalhadas depois do aceite do plano de desenvolvimento."}</p>}
-              </div>}
-            </li>;
-          })}</ol></section> : null}
+          {selectedGap && <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}>
+            <h2 style={styles.heading}>Etapas do GAP</h2>
+            <GapStageList gap={selectedGap} colors={colors} expansion={stageExpansion}
+              isTaskBusy={(taskId) => taskBusy === taskId} taskErrors={taskErrors} onTaskAction={runTaskAction} />
+          </section>}
           <section style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}><h2 style={styles.heading}>{state.workflow.currentStage ?? "Etapa atual do GAP"}</h2>{state.workflow.summary && <p>{state.workflow.summary}</p>}{state.workflow.dependencies.map((dependency, index) => <p key={`${dependency}-${index}`}>• {dependency}</p>)}</section>
           {state.workflow.availableActions.map((action) => <section key={action.id} style={{ ...styles.card, background: colors.surface, borderColor: colors.border }}>{action.description && <p>{capitalizeInitial(action.description)}</p>}{action.requiresConfirmation && <label style={styles.checkboxRow}><input type="checkbox" checked={confirmations[action.id] ?? false} onChange={(event) => setConfirmations({ ...confirmations, [action.id]: event.target.checked })} /> Confirmo: {capitalizeInitial(action.label)}</label>}<button type="button" onClick={() => submitAction(action)} disabled={busy || waitingForAgent} style={{ ...styles.button, background: colors.accent, color: colors.accentText }}>{capitalizeInitial(action.label)}</button>{fieldErrors[action.id] && <FieldError message={fieldErrors[action.id]} colors={colors} />}</section>)}
           {!state.workflow.availableActions.length && <Notice message="O agente não informou ações disponíveis para esta etapa. O wizard não vai inventar controles." kind="info" colors={colors} />}
@@ -1069,98 +934,6 @@ function Progress({ active, colors, canViewPlan, canViewExecution, onNavigate }:
   </nav>;
 }
 
-function TaskRow({ task, allTasks, colors, busy, error, onAction }: {
-  task: GapTask;
-  allTasks: GapTask[];
-  colors: ThemeColors;
-  busy: boolean;
-  error?: string;
-  onAction: (action: TaskAction, note?: string) => Promise<boolean>;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  const [adjusting, setAdjusting] = useState(false);
-  const [note, setNote] = useState("");
-  const progress = stageProgress(task.status);
-  const color = progressColor(progress, colors);
-  const automatic = task.execution === "auto" && Boolean(task.guide);
-  const pendingDependencies = (task.dependsOn ?? []).filter((id) => stageProgress(allTasks.find((item) => item.id === id)?.status ?? "") !== "completed");
-  const canDevelop = automatic && (progress === "pending" || progress === "inProgress" || progress === "blocked");
-  const started = progress !== "pending";
-  const requested = canDevelop && progress === "inProgress" && Boolean(task.development_requested_at);
-  const canConfirm = progress === "awaiting" || (!automatic && progress !== "completed" && progress !== "validating");
-  const secondary = { ...styles.taskButton, background: "transparent", borderColor: colors.border, color: colors.text };
-  const primary = { ...styles.taskButton, background: colors.accent, borderColor: colors.accent, color: colors.accentText };
-  const resume = { ...styles.taskButton, background: colors.info, borderColor: colors.info, color: colors.infoText };
-  const approve = { ...styles.taskButton, background: colors.success, borderColor: colors.success, color: colors.successText };
-
-  async function confirm() {
-    if (await onAction("confirm")) setConfirming(false);
-  }
-
-  async function sendAdjustment() {
-    if (!note.trim()) return;
-    if (await onAction("adjust", note.trim())) {
-      setAdjusting(false);
-      setNote("");
-    }
-  }
-
-  return <li style={{ ...styles.taskRow, borderColor: colors.border }}>
-    <div style={styles.taskHeader}>
-      <span style={styles.stageDetails}>
-        <input type="checkbox" checked={progress === "completed"} readOnly aria-label={`${task.title}: ${stageProgressLabel(progress)}`} style={{ width: 16, height: 16, margin: 0, flex: "0 0 auto", accentColor: color }} />
-        <span style={{ minWidth: 0 }}>
-          <span style={{ color: colors.muted, marginRight: 6 }}>{task.id}</span>
-          <span style={{ color: progress === "completed" ? colors.muted : colors.text, textDecoration: progress === "completed" ? "line-through" : "none" }}>{capitalizeInitial(task.title)}</span>
-          <span style={{ ...styles.taskBadge, borderColor: automatic ? colors.accent : colors.border, color: automatic ? colors.accent : colors.muted }}>{automatic ? "Automática · IA" : "Manual"}</span>
-          {task.detail && <span style={{ ...styles.taskDetail, color: colors.muted }}>{task.detail}</span>}
-          {task.evidence && <span style={{ ...styles.taskDetail, color: colors.muted }}>Evidência: {task.evidence}</span>}
-          {task.adjustment_note && progress !== "completed" && <span style={{ ...styles.taskDetail, color: colors.muted }}>Último ajuste solicitado: {task.adjustment_note}</span>}
-          {task.confirmed_at && <span style={{ ...styles.taskDetail, color: colors.muted }}>Confirmado em {new Date(task.confirmed_at).toLocaleString("pt-BR")}</span>}
-        </span>
-      </span>
-      <span style={{ ...styles.stageStatus, fontSize: 13, color }}>{stageProgressLabel(progress)}</span>
-    </div>
-
-    {(canDevelop || canConfirm) && !confirming && !adjusting && <div style={styles.taskActions}>
-      {canDevelop && <button
-        type="button"
-        disabled={busy || pendingDependencies.length > 0}
-        aria-busy={busy}
-        title={pendingDependencies.length ? `Depende de ${pendingDependencies.join(", ")}` : undefined}
-        onClick={() => void onAction("develop")}
-        style={started ? resume : primary}
-      >{busy ? "Enviando ao chat…" : started ? "Continuar tarefa" : "Realizar tarefa"}</button>}
-      {canDevelop && pendingDependencies.length > 0 && <span style={{ ...styles.taskDetail, marginTop: 0, color: colors.muted }}>Aguardando confirmação de {pendingDependencies.join(", ")}</span>}
-      {requested && !busy && <span style={{ ...styles.taskDetail, marginTop: 0, color: colors.muted }}>Contexto enviado ao chat. Se a IA parar no meio, clique de novo para continuar de onde parou.</span>}
-      {canConfirm && <button type="button" disabled={busy} onClick={() => setConfirming(true)} style={approve}>{automatic ? "Confirmar desenvolvimento" : "Confirmar conclusão"}</button>}
-      {progress === "awaiting" && automatic && <button type="button" disabled={busy} onClick={() => setAdjusting(true)} style={secondary}>Solicitar ajuste</button>}
-    </div>}
-    {progress === "validating" && <p style={{ ...styles.taskDetail, margin: "6px 0 2px 26px", color: colors.muted }}>A IA está lendo o SAP para validar esta tarefa. Ela fica concluída só se tudo for encontrado.</p>}
-
-    {confirming && <div style={{ ...styles.taskConfirm, borderColor: colors.border }}>
-      <p style={{ margin: 0 }}>{automatic
-        ? "Confirmo que revisei o desenvolvimento no SAP e ele atende aos critérios de aceite desta tarefa."
-        : "Confirmo que realizei esta tarefa manual. A IA vai ler o SAP para validar antes de concluir."}</p>
-      <div style={styles.taskActions}>
-        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void confirm()} style={approve}>{busy ? "Confirmando…" : "Confirmar"}</button>
-        <button type="button" disabled={busy} onClick={() => setConfirming(false)} style={secondary}>Cancelar</button>
-      </div>
-    </div>}
-
-    {adjusting && <div style={{ ...styles.taskConfirm, borderColor: colors.border }}>
-      <label htmlFor={`adjust-${task.id}`} style={{ fontWeight: 600 }}>O que precisa ser ajustado?</label>
-      <textarea id={`adjust-${task.id}`} value={note} onChange={(event) => setNote(event.target.value)} style={{ ...styles.textarea, minHeight: 70, margin: "6px 0", background: colors.surfaceRaised, color: colors.text, borderColor: colors.border }} />
-      <div style={styles.taskActions}>
-        <button type="button" disabled={busy || !note.trim()} aria-busy={busy} onClick={() => void sendAdjustment()} style={primary}>{busy ? "Enviando…" : "Enviar ajuste ao chat"}</button>
-        <button type="button" disabled={busy} onClick={() => setAdjusting(false)} style={secondary}>Cancelar</button>
-      </div>
-    </div>}
-
-    {error && <p role="alert" style={{ ...styles.taskDetail, color: colors.danger }}>{error}</p>}
-  </li>;
-}
-
 function ContextHeader({ gap, stage, colors }: { gap: Gap; stage?: string; colors: ThemeColors }) {
   return <section style={{ ...styles.context, background: colors.surfaceRaised, borderColor: colors.border }}><strong>{gap.gapId} · {gap.slug}</strong><span style={{ color: colors.muted }}>{capitalizeInitial(stage ?? gap.status ?? "Etapa não informada")}</span>{gap.jiraEpic && <span style={{ color: colors.muted }}>Épico Jira: {gap.jiraEpic.key}</span>}</section>;
 }
@@ -1177,136 +950,6 @@ function Notice({ message, kind, colors }: { message: string; kind: "error" | "w
 
 function FieldError({ message, colors }: { message: string; colors: ThemeColors }) {
   return <p role="alert" style={{ ...styles.fieldError, color: colors.danger }}>⚠ {message}</p>;
-}
-
-function MarkdownPreview({ markdown, colors }: { markdown: string; colors: ThemeColors }) {
-  if (!markdown.trim()) return null;
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
-  const blocks: ReactNode[] = [];
-  let index = 0;
-
-  while (index < lines.length) {
-    const line = lines[index].trim();
-    if (!line || /^(Fonte:|Fonte\s*:)/i.test(line)) {
-      index += 1;
-      continue;
-    }
-
-    const fence = line.match(/^(```+|~~~+)/);
-    if (fence) {
-      const codeLines: string[] = [];
-      index += 1;
-      while (index < lines.length && !lines[index].trim().startsWith(fence[1].slice(0, 3))) {
-        codeLines.push(lines[index]);
-        index += 1;
-      }
-      if (index < lines.length) index += 1;
-      blocks.push(<pre key={`code-${blocks.length}`} style={{ ...styles.markdownCode, background: colors.surface, borderColor: colors.border }}><code>{codeLines.join("\n")}</code></pre>);
-      continue;
-    }
-
-    const heading = line.match(/^(#{1,6})\s+(.+)$/);
-    if (heading) {
-      const level = heading[1].length;
-      const HeadingTag = `h${level}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
-      blocks.push(<HeadingTag key={`heading-${blocks.length}`} style={{ ...styles.planHeading, fontSize: level === 1 ? 26 : level === 2 ? 22 : level === 3 ? 19 : 17, color: level <= 2 ? colors.text : colors.muted }}>{renderInlineMarkdown(heading[2], colors)}</HeadingTag>);
-      index += 1;
-      continue;
-    }
-
-    if (/^(?:[-*_]\s*){3,}$/.test(line)) {
-      blocks.push(<hr key={`rule-${blocks.length}`} style={{ border: 0, borderTop: `1px solid ${colors.border}`, margin: "16px 0" }} />);
-      index += 1;
-      continue;
-    }
-
-    if (index + 1 < lines.length && line.includes("|") && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[index + 1])) {
-      const headers = splitMarkdownTableRow(line);
-      const alignments = splitMarkdownTableRow(lines[index + 1]).map((cell): "left" | "center" | "right" =>
-        cell.startsWith(":") && cell.endsWith(":") ? "center" : cell.endsWith(":") ? "right" : "left"
-      );
-      const rows: string[][] = [];
-      index += 2;
-      while (index < lines.length && lines[index].trim().includes("|")) {
-        rows.push(splitMarkdownTableRow(lines[index]));
-        index += 1;
-      }
-      blocks.push(<div key={`table-${blocks.length}`} style={styles.markdownTableWrap}><table style={{ ...styles.markdownTable, borderColor: colors.border }}><thead><tr>{headers.map((cell, cellIndex) => <th key={cellIndex} style={{ ...styles.markdownCell, background: colors.surface, borderColor: colors.border, textAlign: alignments[cellIndex] }}>{renderInlineMarkdown(cell, colors)}</th>)}</tr></thead><tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>{headers.map((_header, cellIndex) => <td key={cellIndex} style={{ ...styles.markdownCell, borderColor: colors.border, textAlign: alignments[cellIndex] }}>{renderInlineMarkdown(row[cellIndex] ?? "", colors)}</td>)}</tr>)}</tbody></table></div>);
-      continue;
-    }
-
-    if (/^>\s?/.test(line)) {
-      const quoteLines: string[] = [];
-      while (index < lines.length && /^\s*>/.test(lines[index])) {
-        quoteLines.push(lines[index].replace(/^\s*>\s?/, ""));
-        index += 1;
-      }
-      blocks.push(<blockquote key={`quote-${blocks.length}`} style={{ ...styles.markdownQuote, borderColor: colors.accent, color: colors.muted }}>{renderInlineMarkdown(quoteLines.join(" "), colors)}</blockquote>);
-      continue;
-    }
-
-    const unorderedItem = line.match(/^[-*+]\s+(.*)$/);
-    const orderedItem = line.match(/^\d+[.)]\s+(.*)$/);
-    if (unorderedItem || orderedItem) {
-      const ordered = Boolean(orderedItem);
-      const items: Array<{ text: string; checked?: boolean }> = [];
-      while (index < lines.length) {
-        const current = lines[index].trim();
-        const item = ordered ? current.match(/^\d+[.)]\s+(.*)$/) : current.match(/^[-*+]\s+(.*)$/);
-        if (!item) break;
-        const task = item[1].match(/^\[([ xX])\]\s+(.*)$/);
-        items.push({ text: task ? task[2] : item[1], checked: task ? task[1].toLowerCase() === "x" : undefined });
-        index += 1;
-      }
-      const ListTag = ordered ? "ol" : "ul";
-      blocks.push(<ListTag key={`list-${blocks.length}`} style={styles.markdownList}>{items.map((item, itemIndex) => <li key={itemIndex}>{item.checked !== undefined && <input type="checkbox" checked={item.checked} readOnly aria-label={item.checked ? "Concluído" : "Pendente"} style={{ marginRight: 8, accentColor: colors.accent }} />}{renderInlineMarkdown(item.text, colors)}</li>)}</ListTag>);
-      continue;
-    }
-
-    const paragraphLines = [line];
-    index += 1;
-    while (index < lines.length && lines[index].trim() && !isMarkdownBlockStart(lines, index)) {
-      paragraphLines.push(lines[index].trim());
-      index += 1;
-    }
-    blocks.push(<p key={`paragraph-${blocks.length}`} style={styles.planParagraph}>{renderInlineMarkdown(paragraphLines.join(" "), colors)}</p>);
-  }
-
-  return <div style={{ ...styles.markdown, background: colors.surfaceRaised, borderColor: colors.border }}>{blocks}</div>;
-}
-
-function splitMarkdownTableRow(row: string): string[] {
-  return row.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, "|").trim());
-}
-
-function isMarkdownBlockStart(lines: string[], index: number): boolean {
-  const line = lines[index].trim();
-  return /^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+[.)]\s|(?:[-*_]\s*){3,}$)/.test(line) ||
-    (index + 1 < lines.length && line.includes("|") && /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[index + 1]));
-}
-
-function renderInlineMarkdown(text: string, colors: ThemeColors): ReactNode[] {
-  const tokenPattern = /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|\*([^*\n]+)\*|_([^_\n]+)_)/g;
-  const nodes: ReactNode[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  while ((match = tokenPattern.exec(text)) !== null) {
-    if (match.index > lastIndex) nodes.push(text.slice(lastIndex, match.index));
-    if (match[2] && match[3]) {
-      nodes.push(<a key={`link-${match.index}`} href={match[3]} target="_blank" rel="noreferrer" style={{ color: colors.accent }}>{match[2]}</a>);
-    } else if (match[4]) {
-      nodes.push(<code key={`inline-code-${match.index}`} style={{ ...styles.markdownInlineCode, background: colors.surface }}>{match[4]}</code>);
-    } else if (match[5] || match[6]) {
-      nodes.push(<strong key={`strong-${match.index}`}>{renderInlineMarkdown(match[5] ?? match[6], colors)}</strong>);
-    } else if (match[7]) {
-      nodes.push(<del key={`strike-${match.index}`}>{renderInlineMarkdown(match[7], colors)}</del>);
-    } else {
-      nodes.push(<em key={`em-${match.index}`}>{renderInlineMarkdown(match[8] ?? match[9], colors)}</em>);
-    }
-    lastIndex = tokenPattern.lastIndex;
-  }
-  if (lastIndex < text.length) nodes.push(text.slice(lastIndex));
-  return nodes;
 }
 
 const styles: Record<string, CSSProperties> = {
@@ -1331,8 +974,10 @@ const styles: Record<string, CSSProperties> = {
   context: { display: "flex", flexWrap: "wrap", gap: "8px 18px", padding: 12, border: "1px solid", borderRadius: 10, marginBottom: 14 },
   progress: { display: "flex", flexWrap: "wrap", gap: 10, margin: "0 0 18px" }, progressItem: { display: "flex", alignItems: "center", gap: 7, fontSize: 13, fontWeight: 650 }, progressDot: { display: "inline-flex", width: 24, height: 24, alignItems: "center", justifyContent: "center", borderRadius: 99, fontWeight: 800 },
   notice: { border: "1px solid", borderRadius: 9, padding: "10px 12px", margin: "10px 0", fontSize: 14 }, noticeList: { marginBottom: 12 }, fieldError: { margin: "6px 0", fontWeight: 600, fontSize: 14 },
-  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, stageList: { margin: 0, paddingLeft: 24 }, stageRow: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px solid #667080", padding: "10px 8px", borderRadius: 6 }, stageItem: { borderRadius: 6 }, stageToggle: { width: "100%", background: "transparent", border: 0, borderBottom: "1px solid #667080", font: "inherit", textAlign: "left", cursor: "pointer" }, stageChevron: { display: "inline-block", width: 12, flex: "0 0 auto", transition: "transform 120ms ease" }, stageCheck: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: 16, height: 16, flex: "0 0 auto", border: "2px solid", borderRadius: 3, fontSize: 12, fontWeight: 800, lineHeight: 1 }, taskCounter: { border: "1px solid", borderRadius: 999, padding: "1px 8px", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap" }, taskPanel: { padding: "8px 8px 12px 34px" }, taskList: { listStyle: "none", margin: 0, padding: 0 }, taskRow: { padding: "7px 0", borderBottom: "1px dashed" }, taskHeader: { display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }, taskDetail: { display: "block", fontSize: 13, marginTop: 2 }, taskBadge: { display: "inline-block", marginLeft: 8, border: "1px solid", borderRadius: 999, padding: "0 7px", fontSize: 11, fontWeight: 650, verticalAlign: "middle", whiteSpace: "nowrap" }, taskActions: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, margin: "8px 0 2px 26px" }, taskButton: { border: "1px solid", borderRadius: 6, padding: "5px 12px", font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer" }, taskConfirm: { margin: "8px 0 2px 26px", padding: "10px 12px", border: "1px solid", borderRadius: 8, fontSize: 14 }, stageDetails: { display: "flex", alignItems: "center", gap: 10, minWidth: 0 }, stageStatus: { display: "inline-flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", fontWeight: 650 }, markdown: { maxHeight: 520, overflowY: "auto", border: "1px solid", borderRadius: 10, padding: 18, margin: "12px 0", whiteSpace: "normal" }, planHeading: { lineHeight: 1.3, margin: "18px 0 8px" }, planParagraph: { margin: "8px 0" }, planBullet: { margin: "4px 0 4px 14px" },
-  markdownList: { margin: "8px 0", paddingLeft: 24 }, markdownTableWrap: { maxWidth: "100%", overflowX: "auto", margin: "12px 0" }, markdownTable: { borderCollapse: "collapse", width: "100%", fontSize: 14 }, markdownCell: { border: "1px solid", padding: "8px 10px", verticalAlign: "top" }, markdownCode: { overflowX: "auto", border: "1px solid", borderRadius: 8, padding: 12, fontSize: 13, lineHeight: 1.5, whiteSpace: "pre" }, markdownInlineCode: { borderRadius: 4, padding: "2px 5px", fontFamily: "ui-monospace, SFMono-Regular, Consolas, monospace", fontSize: "0.9em" }, markdownQuote: { borderLeft: "3px solid", margin: "12px 0", padding: "2px 12px" }
+  questionBlock: { borderTop: "1px solid #667080", paddingTop: 14, marginTop: 14 }, findingList: { margin: "10px 0", paddingLeft: 22 }, planBullet: { margin: "4px 0 4px 14px" },
+
 };
 
-createRoot(document.getElementById("root")!).render(<StrictMode><FactoryWizard /></StrictMode>);
+const isControlTower = location.pathname === "/control-tower";
+if (isControlTower) document.title = "Control Tower · Komatsu";
+createRoot(document.getElementById("root")!).render(<StrictMode>{isControlTower ? <ControlTower /> : <FactoryWizard />}</StrictMode>);

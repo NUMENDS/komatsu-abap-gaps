@@ -11,6 +11,7 @@ type HostContext = { theme: Theme };
 export class WizardHost {
   ontoolresult?: (result: CallToolResult) => void;
   onhostcontextchanged?: (context: HostContext) => void;
+  onrefresh?: (gapId?: string) => void;
   onerror?: (error: unknown) => void;
 
   getHostContext(): HostContext {
@@ -53,10 +54,12 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 export function useWizardHost(options: {
   appInfo?: unknown;
   capabilities?: unknown;
+  view?: "tower";
   onAppCreated: (host: WizardHost) => void;
 }): { app: WizardHost | null; error: Error | null } {
   const [app, setApp] = useState<WizardHost | null>(null);
   const onAppCreated = useRef(options.onAppCreated);
+  const view = options.view;
 
   useEffect(() => {
     const host = new WizardHost();
@@ -68,8 +71,11 @@ export function useWizardHost(options: {
     const onThemeChange = () => host.onhostcontextchanged?.({ theme: currentTheme() });
     media.addEventListener("change", onThemeChange);
 
-    const events = new EventSource("/api/events");
-    events.onopen = () => setApp(host);
+    const events = new EventSource(view === "tower" ? "/api/events?view=tower" : "/api/events");
+    events.onopen = () => {
+      setApp(host);
+      if (view === "tower") host.onrefresh?.();
+    };
     events.onerror = () => host.onerror?.(new Error("Conexão com o servidor do wizard perdida; tentando reconectar."));
     events.addEventListener("toolresult", (event) => {
       try {
@@ -83,12 +89,20 @@ export function useWizardHost(options: {
         host.onerror?.(failure);
       }
     });
+    events.addEventListener("tower-refresh", (event) => {
+      try {
+        const { gapId } = JSON.parse((event as MessageEvent<string>).data);
+        host.onrefresh?.(typeof gapId === "string" ? gapId : undefined);
+      } catch (failure) {
+        host.onerror?.(failure);
+      }
+    });
 
     return () => {
       events.close();
       media.removeEventListener("change", onThemeChange);
     };
-  }, []);
+  }, [view]);
 
   return { app, error: null };
 }

@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/server";
   import { lstat, readdir, readFile } from "node:fs/promises";
   import path from "node:path";
   import { mkdir, writeFile } from "node:fs/promises";
-  import { randomUUID } from "node:crypto";
+  import { createHash, randomUUID } from "node:crypto";
   import type { WizardTab, WizardToolResult } from "./wizard-tab.js";
 
   const WAIT_HEARTBEAT_MS = 15_000;
@@ -93,6 +93,7 @@ import { McpServer } from "@modelcontextprotocol/server";
   
   const OpenWizardSchema = z.object({
     mode: z.enum(["new", "continue"]).default("new"),
+    intakeOnly: z.boolean().optional(),
     gapId: z.string().optional(),
     workflow: WorkflowContextSchema.optional()
   });
@@ -100,6 +101,20 @@ import { McpServer } from "@modelcontextprotocol/server";
   const LoadGapContextSchema = z.object({
     gapId: z.string().min(1)
   });
+
+  const TowerActionSchema = z.discriminatedUnion("action", [
+    LoadGapContextSchema.extend({ action: z.literal("approve_development_plan"), explicitApproval: z.literal(true), revision: z.string().length(64) }),
+    LoadGapContextSchema.extend({ action: z.literal("request_plan_changes"), requestedChanges: z.string().trim().min(1).max(4000), revision: z.string().length(64) }),
+    LoadGapContextSchema.extend({ action: z.literal("submit_analysis_answers"), answers: z.record(z.string().min(1).max(100), z.string().max(10000)) })
+  ]);
+
+  function planRevision(markdown: string): string {
+    return createHash("sha256").update(markdown).digest("hex");
+  }
+
+  function tabResult<T>(data: T): WizardToolResult {
+    return { content: [], structuredContent: data };
+  }
 
   const WaitMessageSchema = z.object({
     timeoutSeconds: z.number().int().min(10).max(3600).default(240)
@@ -155,9 +170,9 @@ import { McpServer } from "@modelcontextprotocol/server";
     execution: z.enum(["auto", "manual"]).catch("manual"),
     detail: z.string().optional(),
     evidence: z.string().optional(),
-    dependsOn: z.array(z.string()).optional(),
+    dependsOn: z.union([z.array(z.string()), z.string().transform((id) => [id])]).optional(),
     guide: TaskGuideSchema.optional().catch(undefined),
-    verification: z.array(z.string()).optional().catch(undefined),
+    verification: z.union([z.array(z.string()), z.string().transform((step) => [step])]).optional().catch(undefined),
     development_requested_at: z.string().optional(),
     validation_requested_at: z.string().optional(),
     adjustment_requested_at: z.string().optional(),
@@ -229,6 +244,8 @@ import { McpServer } from "@modelcontextprotocol/server";
     slug: string;
     relativePath: string;
     status: string | null;
+    updatedAt: string | null;
+    jiraStoryCount: number | null;
     currentStage: number | null;
     specPath: string | null;
     jiraEpic: {
@@ -332,7 +349,8 @@ import { McpServer } from "@modelcontextprotocol/server";
     workspaceRoot: string,
     projectsDirectory: string,
     directoryName: string,
-    includePlan = false
+    includePlan = false,
+    overviewOnly = false
   ): Promise<GapSummary | null> {
     const gapDirectory = path.join(projectsDirectory, directoryName);
     const gapJsonPath = path.join(gapDirectory, "gap.json");
@@ -350,7 +368,7 @@ import { McpServer } from "@modelcontextprotocol/server";
       ? Object.fromEntries(Object.entries(rawSpecAnswers as Record<string, unknown>).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
       : {};
     const analysisDirectory = path.join(gapDirectory, "01_analise");
-    const [questionsMarkdown, answersMarkdown] = await Promise.all([
+    const [questionsMarkdown, answersMarkdown] = overviewOnly ? ["", ""] : await Promise.all([
       readIfExists(path.join(analysisDirectory, "perguntas.md")),
       readIfExists(path.join(analysisDirectory, "respostas.md"))
     ]);
@@ -388,16 +406,19 @@ import { McpServer } from "@modelcontextprotocol/server";
           )
         : [];
   
-    const documents = await listFiles(gapDirectory, workspaceRoot);
+    const documents = overviewOnly ? [] : await listFiles(gapDirectory, workspaceRoot);
     const jiraReferencePath = path.join(gapDirectory, "jira-reference.json");
     let jiraEpic: GapSummary["jiraEpic"] = null;
-    let planApproved: boolean | null = null;
+    let planApproved: boolean | null = gapJson.status === "respostas_registradas_plano_nao_aprovado" ? false : null;
+    let jiraStoryCount: number | null = null;
 
     try {
       const reference = JSON.parse(await readFile(jiraReferencePath, "utf8")) as {
         jira?: { epic_key?: unknown; base_url?: unknown };
         plan?: { approved?: unknown };
+        stories?: unknown;
       };
+      if (Array.isArray(reference.stories)) jiraStoryCount = reference.stories.length;
       const key = reference.jira?.epic_key;
       if (typeof reference.plan?.approved === "boolean") {
         planApproved = reference.plan.approved;
@@ -434,6 +455,8 @@ import { McpServer } from "@modelcontextprotocol/server";
         .split(path.sep)
         .join("/"),
       status: typeof gapJson.status === "string" ? gapJson.status : null,
+      updatedAt: typeof gapJson.updated_at === "string" ? gapJson.updated_at : null,
+      jiraStoryCount,
       currentStage:
         typeof gapJson.current_stage === "number"
           ? gapJson.current_stage
@@ -449,7 +472,7 @@ import { McpServer } from "@modelcontextprotocol/server";
     };
   }
   
-  async function discoverGaps(workspaceRoot: string): Promise<GapSummary[]> {
+  async function discoverGaps(workspaceRoot: string, overviewOnly = false): Promise<GapSummary[]> {
     const projectsDirectory = path.join(
       workspaceRoot,
       "KOMATSU",
@@ -478,7 +501,9 @@ import { McpServer } from "@modelcontextprotocol/server";
       const gap = await readGapSummary(
         workspaceRoot,
         projectsDirectory,
-        entry.name
+        entry.name,
+        false,
+        overviewOnly
       );
   
       if (gap) gaps.push(gap);
@@ -556,6 +581,39 @@ import { McpServer } from "@modelcontextprotocol/server";
       name: "Komatsu Factory Wizard",
       version: "0.1.0"
     });
+    const taskWrites = new Map<string, Promise<WizardToolResult>>();
+
+    async function serializeTaskWrite(gapId: string, write: () => Promise<WizardToolResult>): Promise<WizardToolResult> {
+      const previous = taskWrites.get(gapId);
+      const next = previous ? previous.catch(() => undefined).then(write) : write();
+      taskWrites.set(gapId, next);
+      try {
+        return await next;
+      } finally {
+        if (taskWrites.get(gapId) === next) taskWrites.delete(gapId);
+      }
+    }
+
+    server.registerTool(
+      "open_factory_control_tower",
+      {
+        title: "Abrir Control Tower",
+        description: "Abre ou atualiza a Control Tower de GAPs. Se a aba não estiver conectada, abra controlTower.url no navegador do Cursor. Depois aguarde ações com wait_factory_wizard_message.",
+        inputSchema: z.object({ gapId: z.string().min(1).optional() }),
+        annotations: { readOnlyHint: true }
+      },
+      async ({ gapId }) => {
+        tab.refreshControlTower(gapId);
+        const controlTower = tab.controlTower;
+        if (gapId && !controlTower.connected) {
+          const url = new URL(controlTower.url);
+          url.searchParams.set("gap", gapId);
+          controlTower.url = url.href;
+        }
+        const result = { controlTower };
+        return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
+      }
+    );
   
     server.registerTool(
       "open_factory_wizard",
@@ -571,7 +629,7 @@ import { McpServer } from "@modelcontextprotocol/server";
           readOnlyHint: true
         }
       },
-      async ({ mode, gapId, workflow }) => {
+      async ({ mode, intakeOnly, gapId, workflow }) => {
         let gaps = await discoverGaps(resolvedWorkspaceRoot);
         // `new` is the explicit entry point used by /gap-init: always begin at
         // the choice screen, even if the chat happens to mention an open GAP.
@@ -615,6 +673,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 
         const state = {
           mode,
+          intakeOnly,
           gaps,
           selectedGapId: selectedGap,
           tasksRefresh: false,
@@ -645,7 +704,7 @@ import { McpServer } from "@modelcontextprotocol/server";
         title: "Aguardar ação na aba do Factory Wizard",
         description:
           "Aguarda a próxima ação do usuário na aba do Factory Wizard e devolve a mensagem que o wizard enviaria ao chat. " +
-          "Processe a mensagem conforme /gap-init e AGENTS.md, reabra open_factory_wizard e chame esta tool novamente. " +
+          "Processe a mensagem conforme o comando que abriu a sessão (/control-tower ou /gap-init) e AGENTS.md. Atualize a interface em uso e chame esta tool novamente. " +
           "Se retornar status=no_message, chame de novo para continuar aguardando.",
         inputSchema: WaitMessageSchema,
         annotations: { readOnlyHint: true }
@@ -676,7 +735,8 @@ import { McpServer } from "@modelcontextprotocol/server";
               text: JSON.stringify({
                 status: "no_message",
                 wizardTab: { url: tab.url, connected: tab.connected },
-                instruction: "Nenhuma ação do usuário no período. Chame wait_factory_wizard_message novamente para continuar aguardando. Se wizardTab.connected for false, reabra a aba com browser_navigate antes."
+                controlTower: tab.controlTower,
+                instruction: "Nenhuma ação do usuário no período. Reabra a interface em uso se desconectada e volte a aguardar com wait_factory_wizard_message."
               }, null, 2)
             }]
           };
@@ -685,14 +745,13 @@ import { McpServer } from "@modelcontextprotocol/server";
         return {
           content: [{
             type: "text" as const,
-            text: `${message}\n\n---\nMensagem recebida da aba do Factory Wizard. Depois de processar, reabra open_factory_wizard com o estado atualizado e chame wait_factory_wizard_message para aguardar a próxima ação.`
+            text: `${message}\n\n---\nAção recebida da interface local. Atualize a interface em uso conforme o comando que abriu o fluxo e chame wait_factory_wizard_message para aguardar a próxima ação.`
           }]
         };
       }
     );
 
-    async function loadGapContext({ gapId }: z.infer<typeof LoadGapContextSchema>): Promise<WizardToolResult> {
-        const gaps = await discoverGaps(resolvedWorkspaceRoot);
+    async function findGap(gapId: string, gaps: GapSummary[]): Promise<GapSummary> {
         const matches = gaps.filter((gap) => gap.gapId === gapId);
         if (matches.length !== 1) {
           throw new Error(`Não foi possível localizar um único GAP para ${gapId}.`);
@@ -705,7 +764,12 @@ import { McpServer } from "@modelcontextprotocol/server";
           true
         );
         if (!summary) throw new Error(`Não foi possível ler os artefatos de ${gapId}.`);
+        return summary;
+    }
 
+    async function loadGapContext({ gapId }: z.infer<typeof LoadGapContextSchema>): Promise<WizardToolResult> {
+        const gaps = await discoverGaps(resolvedWorkspaceRoot);
+        const summary = await findGap(gapId, gaps);
         const detailedGaps = gaps.map((gap) => gap.gapId === gapId ? summary : gap);
         const currentStage = summary.currentStage ?? 1;
         const phase = currentStage > 1
@@ -867,19 +931,60 @@ import { McpServer } from "@modelcontextprotocol/server";
           "Não altera gap.json, o SAP nem o Jira.",
         inputSchema: SaveGapTasksSchema
       },
-      (args) => saveGapTasks(args)
+      (args) => serializeTaskWrite(args.gapId, () => saveGapTasks(args))
     );
 
     tab.setToolHandler(async (name, args) => {
+      if (name === "list_control_tower_gaps") {
+        const gaps = await discoverGaps(resolvedWorkspaceRoot, true);
+        return tabResult(gaps.map(({ stages, specAnswers, analysisQuestions, documents, planMarkdown, ...gap }) => ({
+          ...gap,
+          stages: stages.map(({ number, name, status }) => ({ number, name, status })),
+          hasTasks: stages.some((stage) => stage.tasks.length > 0)
+        })));
+      }
+      if (name === "load_control_tower_gap") {
+        const { gapId } = LoadGapContextSchema.parse(args);
+        const gap = await findGap(gapId, await discoverGaps(resolvedWorkspaceRoot, true));
+        return tabResult({ ...gap, revision: gap.planMarkdown ? planRevision(gap.planMarkdown) : null });
+      }
+      if (name === "submit_control_tower_action") return submitTowerAction(TowerActionSchema.parse(args));
       if (name === "load_factory_gap_context") return loadGapContext(LoadGapContextSchema.parse(args));
       if (name === "stage_factory_documents") return stageDocuments(StageDocumentsSchema.parse(args));
       if (name === "save_factory_jira_reference") return saveJiraReference(SaveJiraReferenceSchema.parse(args));
       // Só a aba chama estas ações: são elas que registram a decisão do usuário.
-      if (name === "request_factory_task_development") return requestTaskDevelopment(TaskActionSchema.parse(args));
-      if (name === "request_factory_task_adjustment") return requestTaskAdjustment(TaskAdjustmentSchema.parse(args));
-      if (name === "confirm_factory_gap_task") return confirmTask(TaskActionSchema.parse(args));
+      if (name === "request_factory_task_development") {
+        const input = TaskActionSchema.parse(args);
+        return serializeTaskWrite(input.gapId, () => requestTaskDevelopment(input));
+      }
+      if (name === "request_factory_task_adjustment") {
+        const input = TaskAdjustmentSchema.parse(args);
+        return serializeTaskWrite(input.gapId, () => requestTaskAdjustment(input));
+      }
+      if (name === "confirm_factory_gap_task") {
+        const input = TaskActionSchema.parse(args);
+        return serializeTaskWrite(input.gapId, () => confirmTask(input));
+      }
       throw new Error(`Tool não disponível para a aba do wizard: ${name}`);
     });
+
+    async function submitTowerAction(input: z.infer<typeof TowerActionSchema>): Promise<WizardToolResult> {
+      const gap = await findGap(input.gapId, await discoverGaps(resolvedWorkspaceRoot, true));
+      if (input.action !== "submit_analysis_answers") {
+        if (!gap.planMarkdown || planRevision(gap.planMarkdown) !== input.revision) {
+          throw new Error("O plano mudou desde que foi aberto. Atualize o GAP e revise a versão atual.");
+        }
+        if (input.action === "approve_development_plan" && gap.planApproved) {
+          throw new Error("Este plano já foi aprovado.");
+        }
+      }
+      tab.pushMessage(JSON.stringify({
+        type: "komatsu_control_tower_submission",
+        ...input,
+        planPath: "01_analise/DEVELOPMENT_PLAN.md"
+      }, null, 2));
+      return tabResult({ accepted: true });
+    }
 
     async function saveJiraReference({ gapId, epicKey, epicId, summary, url, issueType }: z.infer<typeof SaveJiraReferenceSchema>): Promise<WizardToolResult> {
         if (!["epic", "épico"].includes(issueType.trim().toLocaleLowerCase("pt-BR"))) {
@@ -1183,7 +1288,7 @@ import { McpServer } from "@modelcontextprotocol/server";
           task.evidence && `- Evidência até agora: ${task.evidence}`,
           task.adjustment_note && kind !== "adjust" && `- Último ajuste pedido pelo usuário: ${task.adjustment_note}`
         ].filter(Boolean).join("\n");
-        const footer = `- Depois, reabra open_factory_wizard e volte a aguardar com wait_factory_wizard_message.`;
+        const footer = `- Depois, atualize a interface em uso e volte a aguardar com wait_factory_wizard_message.`;
 
         if (kind === "validate") {
           const checks = task.verification?.length
@@ -1305,12 +1410,13 @@ import { McpServer } from "@modelcontextprotocol/server";
           `komatsu_factory_wizard_task_confirmed`,
           `GAP ${gapId}: o usuário confirmou na aba a tarefa ${task.id} · ${task.title}.`,
           task.evidence ? `Evidência registrada: ${task.evidence}` : "",
-          "Não é preciso responder com outra ação. Reabra open_factory_wizard se houver estado novo e volte a aguardar com wait_factory_wizard_message."
+          "Atualize a interface em uso se houver estado novo e volte a aguardar com wait_factory_wizard_message."
         ].filter(Boolean).join("\n"));
         return tasksReceipt(document);
     }
 
     async function refreshTabGap(directoryName: string, gapId: string): Promise<void> {
+        tab.refreshControlTower();
         const current = tab.currentState() as { gaps?: GapSummary[] } | undefined;
         if (!current || !Array.isArray(current.gaps) || !current.gaps.some((gap) => gap.gapId === gapId)) return;
         const fresh = await readGapSummary(

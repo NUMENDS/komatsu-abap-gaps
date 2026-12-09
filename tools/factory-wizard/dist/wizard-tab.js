@@ -12,22 +12,33 @@ export class WizardTab {
     url = "";
     instance = randomUUID();
     port = 0;
-    clients = new Set();
+    clients = new Map();
     latest = null;
     seq = 0;
     queue = [];
     waiter = null;
     toolHandler = null;
     get connected() {
-        return this.clients.size > 0;
+        return [...this.clients.values()].includes("wizard");
+    }
+    get controlTower() {
+        return { url: new URL("/control-tower", this.url).href, connected: [...this.clients.values()].includes("tower") };
+    }
+    refreshControlTower(gapId) {
+        for (const [client, view] of this.clients) {
+            if (view === "tower")
+                client.write("event: tower-refresh\ndata: " + JSON.stringify({ gapId }) + "\n\n");
+        }
     }
     setToolHandler(handler) {
         this.toolHandler = handler;
     }
     publish(result) {
         this.latest = { seq: ++this.seq, result };
-        for (const client of this.clients)
-            this.writeLatest(client);
+        for (const [client, view] of this.clients) {
+            if (view === "wizard")
+                this.writeLatest(client);
+        }
     }
     currentState() {
         return this.latest?.result.structuredContent;
@@ -66,7 +77,7 @@ export class WizardTab {
         this.port = server.address().port;
         this.url = `http://127.0.0.1:${this.port}/`;
         setInterval(() => {
-            for (const client of this.clients)
+            for (const client of this.clients.keys())
                 client.write(": keep-alive\n\n");
         }, KEEP_ALIVE_MS).unref();
         return this.url;
@@ -107,8 +118,9 @@ export class WizardTab {
             sendJson(response, 403, { error: "Host não permitido." });
             return;
         }
-        const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
-        if (request.method === "GET" && (pathname === "/" || pathname === "/index.html")) {
+        const url = new URL(request.url ?? "/", "http://localhost");
+        const pathname = url.pathname;
+        if (request.method === "GET" && ["/", "/index.html", "/control-tower"].includes(pathname)) {
             response.writeHead(200, {
                 "Content-Type": "text/html; charset=utf-8",
                 "Cache-Control": "no-store"
@@ -123,9 +135,11 @@ export class WizardTab {
                 Connection: "keep-alive"
             });
             response.write("retry: 2000\n\n");
-            this.clients.add(response);
+            const view = url.searchParams.get("view") === "tower" ? "tower" : "wizard";
+            this.clients.set(response, view);
             request.on("close", () => this.clients.delete(response));
-            this.writeLatest(response);
+            if (view === "wizard")
+                this.writeLatest(response);
             return;
         }
         if (request.method !== "POST" || !["/api/tools/call", "/api/messages"].includes(pathname)) {

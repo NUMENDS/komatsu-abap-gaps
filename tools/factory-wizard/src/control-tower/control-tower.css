@@ -1,0 +1,102 @@
+.control-tower {
+  color-scheme: light dark;
+  --paper: light-dark(#eeefe9, #101214);
+  --tile: light-dark(#fff, #1b1f22);
+  --ink: light-dark(#171d20, #f1f3f4);
+  --sub: light-dark(#57616a, #adb7be);
+  --line: light-dark(#d4d9d5, #3a4248);
+  --track: light-dark(#e6eae7, #353e45);
+  --green: light-dark(#215d42, #a2e1bc);
+  --green-bg: light-dark(#e8f4ed, #223b32);
+  --amber: light-dark(#704900, #ffda84);
+  --amber-bg: light-dark(#fff0d0, #3d301a);
+  --yellow: #f0b528;
+  min-height: 100vh;
+  font: 400 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body:has(.control-tower) { margin: 0; }
+.control-tower *, .control-tower *::before, .control-tower *::after { box-sizing: border-box; }
+.control-tower h1, .control-tower h2, .control-tower h3, .control-tower p { margin: 0; color: inherit; }
+.control-tower button, .control-tower input, .control-tower select, .control-tower textarea { font: inherit; color: inherit; }
+.control-tower button:enabled { cursor: pointer; }
+.control-tower button:disabled { opacity: .62; }
+.control-tower :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.control-tower a { color: var(--amber); }
+
+.ct-hero {
+  background: #20282e;
+  color: #f5f6f1;
+  padding: 22px clamp(15px, 4vw, 35px) 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.ct-hero h1 { font-size: clamp(29px, 4.4vw, 42px); line-height: 1.1; letter-spacing: -.045em; margin-top: 13px; }
+.ct-brand { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; letter-spacing: .11em; }
+.ct-brand span { display: inline-grid; place-items: center; width: 25px; height: 24px; border-radius: 5px; font-size: 16px; font-weight: 900; background: var(--yellow); color: #251b06; }
+.ct-hero-actions { display: flex; align-items: end; gap: 10px 20px; flex-wrap: wrap; }
+.ct-hero .ct-total { font-size: 13px; color: #c4ccd0; }
+.ct-total strong { display: block; color: #fff; font-size: 24px; line-height: 1.15; letter-spacing: -.04em; }
+.ct-body { padding: 17px clamp(13px, 4vw, 35px) 25px; max-width: 1440px; margin: 0 auto; }
+.ct-toolbar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
+.ct-filter, .ct-primary, .ct-secondary, .ct-text-action { min-height: 36px; font-weight: 650; }
+.ct-filter { background: transparent; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; }
+.ct-filter[aria-pressed="true"], .ct-filter[aria-current] { background: var(--tile); border-color: var(--line); }
+.ct-filter small { margin-left: 3px; color: var(--sub); }
+.control-tower input[type="search"], .control-tower select, .control-tower textarea {
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.control-tower input[type="search"] { width: min(100%, 250px); }
+.control-tower button.ct-primary { border: 1px solid transparent; border-radius: 6px; padding: 7px 12px; background: var(--yellow); color: #241a03; font-weight: 750; }
+.ct-secondary { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; background: var(--tile); }
+.ct-text-action { border: 0; background: transparent; padding: 4px 0; }
+.ct-text-action:hover { text-decoration: underline; }
+.ct-main-link span { color: var(--amber); }
+
+.ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 254px), 1fr)); gap: 11px; }
+.ct-card, .ct-panel { min-width: 0; overflow-wrap: anywhere; background: var(--tile); border: 1px solid var(--line); border-radius: 11px; }
+.ct-card { display: flex; flex-direction: column; padding: 15px; }
+.ct-meta, .ct-card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ct-meta code { font-size: 11px; font-weight: 700; color: var(--sub); }
+.ct-badge { padding: 3px 6px; border-radius: 5px; background: var(--track); color: var(--sub); font-size: 11px; font-weight: 700; }
+.ct-approved { background: var(--green-bg); color: var(--green); }
+.ct-pending { background: var(--amber-bg); color: var(--amber); }
+.ct-card h2 { flex: 1; font-size: 17px; line-height: 1.25; letter-spacing: -.02em; margin: 9px 0 11px; }
+.ct-stage { font-size: 12px; margin-bottom: 7px; }
+.ct-stage span, .ct-card-footer > span, .control-tower .ct-muted { color: var(--sub); }
+.ct-progress { display: flex; gap: 4px; margin: 0 0 10px; }
+.ct-progress span { flex: 1; height: 4px; background: var(--track); border-radius: 4px; }
+.ct-progress [data-progress="completed"] { background: var(--green); }
+.ct-progress [data-progress="inProgress"] { background: var(--yellow); }
+.ct-card-footer { border-top: 1px solid var(--line); padding-top: 5px; font-size: 12px; }
+
+.ct-back { margin-bottom: 8px; }
+.ct-panel { padding: clamp(14px, 3vw, 24px); }
+.ct-panel h2 { margin: 8px 0 14px; font-size: clamp(20px, 3vw, 28px); letter-spacing: -.025em; line-height: 1.15; }
+.ct-panel h3 { margin-bottom: 8px; font-size: 15px; }
+.ct-tabs { display: flex; flex-wrap: wrap; gap: 5px; border-bottom: 1px solid var(--line); margin-bottom: 14px; padding-bottom: 6px; }
+.ct-facts { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 0 0 17px; }
+.ct-facts dt { color: var(--sub); font-size: 12px; }
+.ct-facts dd { margin: 2px 0 0; font-weight: 700; }
+.ct-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.ct-stages li { background: var(--paper); border-radius: 6px; padding: 7px 9px; font-size: 12px; }
+.ct-stages li[aria-current] { background: var(--amber-bg); color: var(--amber); }
+.ct-stages li[data-progress="completed"] { background: var(--green-bg); color: var(--green); }
+.ct-stages small { display: block; font-size: 11px; }
+.ct-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.ct-form-item { display: grid; gap: 5px; margin: 12px 0; }
+.ct-form-item textarea { width: 100%; min-height: 88px; resize: vertical; }
+.control-tower .ct-message { border-left: 3px solid var(--yellow); padding: 6px 10px; margin-bottom: 12px; background: var(--tile); }
+
+@media (max-width: 450px) {
+  .control-tower input[type="search"] { width: 100%; }
+  .ct-total strong { display: inline; font-size: inherit; }
+}

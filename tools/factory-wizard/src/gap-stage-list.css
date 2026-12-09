@@ -1,0 +1,48 @@
+.gap-stage-list, .gap-stage-tasks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.gap-stage-list { display: grid; gap: 8px; }
+.gap-stage-item { min-width: 0; border: 1px solid; border-radius: 7px; }
+.gap-stage-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.gap-stage-label, .gap-stage-summary { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gap-stage-label strong { overflow-wrap: anywhere; }
+.gap-stage-summary { flex-wrap: wrap; }
+.gap-stage-chevron { flex: 0 0 auto; width: 10px; }
+.gap-stage-check {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border: 2px solid;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+}
+.gap-stage-count { padding: 1px 7px; border: 1px solid; border-radius: 20px; font-size: 12px; }
+.gap-stage-status { font-size: 13px; font-weight: 650; }
+.gap-stage-panel { padding: 0 10px 10px 28px; overflow-wrap: anywhere; }
+.gap-stage-panel > p { margin: 0; font-size: 14px; }
+
+@media (max-width: 480px) {
+  .gap-stage-panel { padding-inline: 8px; }
+}

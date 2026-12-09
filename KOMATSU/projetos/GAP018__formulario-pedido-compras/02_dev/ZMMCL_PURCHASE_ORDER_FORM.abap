@@ -144,13 +144,15 @@ public section.
   types:
     ty_conditions TYPE STANDARD TABLE OF ty_condition WITH EMPTY KEY .
   types:
+    ty_code_range TYPE RANGE OF kscha .
+  types:
     BEGIN OF ty_tax_codes,
-        icms           TYPE kscha,
-        ipi            TYPE kscha,
-        pis            TYPE kscha,
-        cofins         TYPE kscha,
-        freight_rate   TYPE kscha,
-        freight_amount TYPE kscha,
+        icms           TYPE ty_code_range,
+        ipi            TYPE ty_code_range,
+        pis            TYPE ty_code_range,
+        cofins         TYPE ty_code_range,
+        freight_rate   TYPE ty_code_range,
+        freight_amount TYPE ty_code_range,
       END OF ty_tax_codes .
   types:
     ty_excluded_codes TYPE STANDARD TABLE OF kscha WITH EMPTY KEY .
@@ -303,7 +305,7 @@ public section.
     CLASS-METHODS sum_condition
       IMPORTING
         it_conditions TYPE ty_conditions
-        iv_code       TYPE kscha
+        it_codes      TYPE ty_code_range
         it_printed    TYPE ty_item_keys
         it_item_codes TYPE ty_code_keys
       RETURNING
@@ -325,6 +327,7 @@ public section.
         iv_show_rate TYPE abap_bool
         iv_rate      TYPE ty_amount OPTIONAL
         iv_has_rate  TYPE abap_bool DEFAULT abap_true
+        iv_zero_rate TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(rs_line) TYPE ty_total_line.
 
@@ -362,6 +365,8 @@ public section.
     TYPES ty_pricing_elements TYPE STANDARD TABLE OF ty_pricing_element WITH EMPTY KEY.
 
     CLASS-METHODS apply_stored_document
+      IMPORTING
+        is_tax_codes  TYPE ty_tax_codes
       CHANGING
         cs_source     TYPE ty_source_header
         ct_items      TYPE ty_source_items
@@ -377,6 +382,7 @@ public section.
         is_document_header  TYPE ty_document_header
         iv_pricing_read     TYPE abap_bool
         it_pricing          TYPE ty_pricing_elements
+        is_tax_codes        TYPE ty_tax_codes
       CHANGING
         cs_source     TYPE ty_source_header
         ct_items      TYPE ty_source_items
@@ -426,6 +432,8 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
     lt_items = it_items.
     lt_conditions = it_conditions.
     apply_stored_document(
+      EXPORTING
+        is_tax_codes = is_tax_codes
       CHANGING
         cs_source = ls_source
         ct_items = lt_items
@@ -794,52 +802,56 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
 
     ls_icms = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-icms
+      it_codes = is_tax_codes-icms
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     cs_totals-icms = fill_total_line(
       iv_label = 'ICMS'
       is_sum = ls_icms
-      iv_show_rate = ls_icms-uniform_rate ).
+      iv_show_rate = ls_icms-uniform_rate
+      iv_zero_rate = abap_true ).
 
     ls_ipi = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-ipi
+      it_codes = is_tax_codes-ipi
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     cs_totals-ipi = fill_total_line(
       iv_label = 'IPI'
       is_sum = ls_ipi
-      iv_show_rate = ls_ipi-uniform_rate ).
+      iv_show_rate = ls_ipi-uniform_rate
+      iv_zero_rate = abap_true ).
 
     ls_pis = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-pis
+      it_codes = is_tax_codes-pis
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     cs_totals-pis = fill_total_line(
       iv_label = 'PIS'
       is_sum = ls_pis
-      iv_show_rate = ls_pis-uniform_rate ).
+      iv_show_rate = ls_pis-uniform_rate
+      iv_zero_rate = abap_true ).
 
     ls_cofins = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-cofins
+      it_codes = is_tax_codes-cofins
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     cs_totals-cofins = fill_total_line(
       iv_label = 'COFINS'
       is_sum = ls_cofins
-      iv_show_rate = ls_cofins-uniform_rate ).
+      iv_show_rate = ls_cofins-uniform_rate
+      iv_zero_rate = abap_true ).
 
     ls_freight_rate = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-freight_rate
+      it_codes = is_tax_codes-freight_rate
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     ls_freight_amount = sum_condition(
       it_conditions = it_conditions
-      iv_code = is_tax_codes-freight_amount
+      it_codes = is_tax_codes-freight_amount
       it_printed = lt_printed
       it_item_codes = lt_item_codes ).
     ls_freight-base_amount = ls_freight_rate-base_amount + ls_freight_amount-base_amount.
@@ -855,12 +867,12 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
       iv_has_rate = ls_freight_rate-found ).
 
     LOOP AT it_conditions INTO ls_condition.
-      IF ls_condition-condition_code = is_tax_codes-icms
-         OR ls_condition-condition_code = is_tax_codes-ipi
-         OR ls_condition-condition_code = is_tax_codes-pis
-         OR ls_condition-condition_code = is_tax_codes-cofins
-         OR ls_condition-condition_code = is_tax_codes-freight_rate
-         OR ls_condition-condition_code = is_tax_codes-freight_amount.
+      IF ( is_tax_codes-icms IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-icms )
+         OR ( is_tax_codes-ipi IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-ipi )
+         OR ( is_tax_codes-pis IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-pis )
+         OR ( is_tax_codes-cofins IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-cofins )
+         OR ( is_tax_codes-freight_rate IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-freight_rate )
+         OR ( is_tax_codes-freight_amount IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-freight_amount ).
         CONTINUE.
       ENDIF.
       READ TABLE it_excluded TRANSPORTING NO FIELDS
@@ -913,6 +925,8 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
       ELSE.
         rs_line-rate = format_amount( iv_amount = is_sum-rate iv_decimals = 2 ).
       ENDIF.
+    ELSEIF iv_zero_rate = abap_true.
+      rs_line-rate = format_amount( iv_amount = 0 iv_decimals = 2 ).
     ENDIF.
   ENDMETHOD.
 
@@ -1050,11 +1064,16 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
     DATA ls_condition TYPE ty_condition.
     DATA vl_first TYPE abap_bool VALUE abap_true.
 
+    IF it_codes IS INITIAL.
+      rs_sum-uniform_rate = abap_false.
+      RETURN.
+    ENDIF.
+
     rs_sum-uniform_rate = abap_true.
-    LOOP AT it_conditions INTO ls_condition WHERE condition_code = iv_code.
+    LOOP AT it_conditions INTO ls_condition WHERE condition_code IN it_codes.
       IF is_printed_condition(
            iv_item = ls_condition-item
-           iv_code = iv_code
+           iv_code = ls_condition-condition_code
            it_printed = it_printed
            it_item_codes = it_item_codes ) = abap_false.
         CONTINUE.
@@ -1062,6 +1081,9 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
       rs_sum-base_amount = rs_sum-base_amount + ls_condition-base_amount.
       rs_sum-amount = rs_sum-amount + ls_condition-amount.
       rs_sum-found = abap_true.
+      IF ls_condition-amount IS INITIAL.
+        CONTINUE.
+      ENDIF.
       IF vl_first = abap_true.
         rs_sum-rate = ls_condition-rate.
         vl_first = abap_false.
@@ -1115,6 +1137,7 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
         is_document_header = ls_header
         iv_pricing_read = lv_pricing_read
         it_pricing = lt_pricing
+        is_tax_codes = is_tax_codes
       CHANGING
         cs_source = cs_source
         ct_items = ct_items
@@ -1163,9 +1186,33 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
       cs_source-purchase_order_date = is_document_header-purchase_order_date.
     ENDIF.
 
+    "A impressao nao traz imposto estatistico. O documento do item substitui
+    "essas linhas e deixa o restante que o formulario ja recebeu.
     IF iv_pricing_read = abap_true.
-      CLEAR ct_conditions.
+      DATA lt_kept TYPE ty_conditions.
+      LOOP AT ct_conditions INTO ls_condition.
+        IF ( is_tax_codes-icms IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-icms )
+           OR ( is_tax_codes-ipi IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-ipi )
+           OR ( is_tax_codes-pis IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-pis )
+           OR ( is_tax_codes-cofins IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-cofins )
+           OR ( is_tax_codes-freight_rate IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-freight_rate )
+           OR ( is_tax_codes-freight_amount IS NOT INITIAL AND ls_condition-condition_code IN is_tax_codes-freight_amount ).
+          CONTINUE.
+        ENDIF.
+        APPEND ls_condition TO lt_kept.
+      ENDLOOP.
+      ct_conditions = lt_kept.
+
       LOOP AT it_pricing INTO ls_price WHERE inactive = abap_false.
+        IF ( is_tax_codes-icms IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-icms )
+           OR ( is_tax_codes-ipi IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-ipi )
+           OR ( is_tax_codes-pis IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-pis )
+           OR ( is_tax_codes-cofins IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-cofins )
+           OR ( is_tax_codes-freight_rate IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-freight_rate )
+           OR ( is_tax_codes-freight_amount IS NOT INITIAL AND ls_price-condition_code IN is_tax_codes-freight_amount ).
+        ELSE.
+          CONTINUE.
+        ENDIF.
         CLEAR ls_condition.
         ls_condition-item = ls_price-item.
         ls_condition-condition_code = ls_price-condition_code.
@@ -1338,16 +1385,16 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD READ_PRICING_ELEMENTS.
+  METHOD read_pricing_elements.
     CLEAR: et_pricing, ev_read.
     IF iv_purchase_order IS INITIAL.
       RETURN.
     ENDIF.
 
     TRY.
-        SELECT pricingdocumentitem, conditiontype, conditionbasevalue,
+        SELECT purchaseorderitem, conditiontype, conditionbasevalue,
                conditionratevalue, conditionamount, conditioninactivereason
-          FROM i_purordpricingelementapi01
+          FROM i_purorditmpricingelementapi01
           WHERE purchaseorder = @iv_purchase_order
           INTO TABLE @DATA(lt_rows).
       CATCH cx_sy_open_sql_error.
@@ -1359,18 +1406,16 @@ CLASS ZMMCL_PURCHASE_ORDER_FORM IMPLEMENTATION.
     ENDIF.
 
     ev_read = abap_true.
+
     LOOP AT lt_rows INTO DATA(ls_row).
-      DATA lv_pricing_item TYPE n LENGTH 6.
-      lv_pricing_item = ls_row-pricingdocumentitem.
       APPEND VALUE #(
-        item = COND ebelp(
-          WHEN lv_pricing_item = '000000' THEN space
-          ELSE lv_pricing_item+1(5) )
+        item = ls_row-purchaseorderitem
         condition_code = ls_row-conditiontype
         base_amount = ls_row-conditionbasevalue
         rate = ls_row-conditionratevalue
         amount = ls_row-conditionamount
         inactive = xsdbool( ls_row-conditioninactivereason IS NOT INITIAL ) ) TO et_pricing.
     ENDLOOP.
+
   ENDMETHOD.
 ENDCLASS.

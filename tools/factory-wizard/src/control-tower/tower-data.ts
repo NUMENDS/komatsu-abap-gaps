@@ -1,0 +1,108 @@
+import type { GapStage, TaskAction } from "../shared-gap-ui";
+import type { WizardHost } from "../wizard-host";
+
+export type GapCardData = {
+  gapId: string;
+  slug: string;
+  status: string | null;
+  updatedAt: string | null;
+  currentStage: number | null;
+  jiraEpic: { key: string; url: string | null } | null;
+  jiraStoryCount: number | null;
+  planApproved: boolean | null;
+  stages: GapStage[];
+  hasTasks: boolean;
+};
+
+type AnalysisQuestion = { id: string; label: string; details?: string; required: boolean };
+export type GapDetailData = Omit<GapCardData, "hasTasks"> & {
+  planMarkdown: string | null;
+  revision: string | null;
+  analysisQuestions: AnalysisQuestion[];
+  specAnswers: Record<string, string>;
+};
+
+export type GapAction =
+  | { action: "approve_development_plan"; revision: string; explicitApproval: true }
+  | { action: "request_plan_changes"; revision: string; requestedChanges: string }
+  | { action: "submit_analysis_answers"; answers: Record<string, string> };
+
+export type PlanFilter = "all" | "pending" | "approved";
+export type GapSection = "overview" | "plan" | "analysis" | "tasks";
+
+export function gapTitle(gap: GapCardData | GapDetailData): string {
+  const name = gap.slug.replaceAll("-", " ").trim() || gap.gapId;
+  return name.charAt(0).toLocaleUpperCase("pt-BR") + name.slice(1);
+}
+
+export function currentStageLabel(gap: GapCardData | GapDetailData): string {
+  const stage = gap.stages.find((item) => Number(item.number) === gap.currentStage);
+  if (stage) return stage.name;
+  if (gap.currentStage === 1) return "Análise e plano";
+  return gap.currentStage === null ? "Etapa não informada" : "Etapa " + gap.currentStage;
+}
+
+const normalize = (value: string) => value.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
+
+export function filterGaps(gaps: GapCardData[], query: string, filter: PlanFilter): GapCardData[] {
+  const pattern = normalize(query.trim());
+  return gaps.filter((gap) => {
+    const matchesPlan = filter === "all" || gap.planApproved === (filter === "approved");
+    const searchable = [gap.gapId, gapTitle(gap), gap.jiraEpic?.key].join(" ");
+    return matchesPlan && normalize(searchable).includes(pattern);
+  });
+}
+
+export function formatDate(date: string | null): string {
+  const value = date ? new Date(date) : null;
+  return value && Number.isFinite(value.getTime()) ? value.toLocaleDateString("pt-BR") : "—";
+}
+
+async function call(host: WizardHost, name: string, args?: Record<string, unknown>): Promise<unknown> {
+  const result = await host.callServerTool({ name, arguments: args });
+  if (result.isError) {
+    const block = result.content.find((item) => item.type === "text");
+    throw new Error(block?.type === "text" ? block.text : "Não foi possível concluir a ação.");
+  }
+  return result.structuredContent;
+}
+
+function isGap(value: unknown): value is GapCardData {
+  if (!value || typeof value !== "object") return false;
+  const gap = value as Partial<GapCardData>;
+  return typeof gap.gapId === "string" && typeof gap.slug === "string" && Array.isArray(gap.stages);
+}
+
+export async function listGaps(host: WizardHost): Promise<GapCardData[]> {
+  const data = await call(host, "list_control_tower_gaps");
+  if (!Array.isArray(data) || !data.every(isGap)) throw new Error("A lista de GAPs está indisponível.");
+  return data.sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "") || a.gapId.localeCompare(b.gapId));
+}
+
+export async function loadGap(host: WizardHost, gapId: string): Promise<GapDetailData> {
+  const data = await call(host, "load_control_tower_gap", { gapId });
+  if (!isGap(data) || data.gapId !== gapId) throw new Error("O GAP selecionado está indisponível.");
+  return data as GapDetailData & GapCardData;
+}
+
+export async function submitGapAction(host: WizardHost, gapId: string, input: GapAction): Promise<void> {
+  await call(host, "submit_control_tower_action", { gapId, ...input });
+}
+
+const taskTools: Record<TaskAction, string> = {
+  develop: "request_factory_task_development",
+  confirm: "confirm_factory_gap_task",
+  adjust: "request_factory_task_adjustment"
+};
+
+export async function submitTaskAction(host: WizardHost, gapId: string, taskId: string, action: TaskAction, note?: string): Promise<void> {
+  await call(host, taskTools[action], { gapId, taskId, ...(note ? { note } : {}) });
+}
+
+export async function startGap(host: WizardHost): Promise<void> {
+  const result = await host.sendMessage({
+    role: "user",
+    content: [{ type: "text", text: JSON.stringify({ type: "komatsu_control_tower_submission", action: "new_gap" }) }]
+  });
+  if (result.isError) throw new Error("Não foi possível solicitar um novo GAP.");
+}

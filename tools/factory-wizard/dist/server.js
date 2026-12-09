@@ -3,7 +3,7 @@ import { z } from "zod";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 const WAIT_HEARTBEAT_MS = 15_000;
 const QuestionSchema = z.object({
     id: z.string(),
@@ -83,12 +83,24 @@ const WorkflowContextSchema = z.object({
 });
 const OpenWizardSchema = z.object({
     mode: z.enum(["new", "continue"]).default("new"),
+    intakeOnly: z.boolean().optional(),
     gapId: z.string().optional(),
     workflow: WorkflowContextSchema.optional()
 });
 const LoadGapContextSchema = z.object({
     gapId: z.string().min(1)
 });
+const TowerActionSchema = z.discriminatedUnion("action", [
+    LoadGapContextSchema.extend({ action: z.literal("approve_development_plan"), explicitApproval: z.literal(true), revision: z.string().length(64) }),
+    LoadGapContextSchema.extend({ action: z.literal("request_plan_changes"), requestedChanges: z.string().trim().min(1).max(4000), revision: z.string().length(64) }),
+    LoadGapContextSchema.extend({ action: z.literal("submit_analysis_answers"), answers: z.record(z.string().min(1).max(100), z.string().max(10000)) })
+]);
+function planRevision(markdown) {
+    return createHash("sha256").update(markdown).digest("hex");
+}
+function tabResult(data) {
+    return { content: [], structuredContent: data };
+}
 const WaitMessageSchema = z.object({
     timeoutSeconds: z.number().int().min(10).max(3600).default(240)
 });
@@ -134,9 +146,9 @@ const StoredTaskSchema = z.object({
     execution: z.enum(["auto", "manual"]).catch("manual"),
     detail: z.string().optional(),
     evidence: z.string().optional(),
-    dependsOn: z.array(z.string()).optional(),
+    dependsOn: z.union([z.array(z.string()), z.string().transform((id) => [id])]).optional(),
     guide: TaskGuideSchema.optional().catch(undefined),
-    verification: z.array(z.string()).optional().catch(undefined),
+    verification: z.union([z.array(z.string()), z.string().transform((step) => [step])]).optional().catch(undefined),
     development_requested_at: z.string().optional(),
     validation_requested_at: z.string().optional(),
     adjustment_requested_at: z.string().optional(),
@@ -246,7 +258,7 @@ function parseQuestionAnswers(markdown) {
         return [`q${heading[1]}`, markdown.slice(start, end).trim()];
     }).filter(([, answer]) => Boolean(answer)));
 }
-async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, includePlan = false) {
+async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, includePlan = false, overviewOnly = false) {
     const gapDirectory = path.join(projectsDirectory, directoryName);
     const gapJsonPath = path.join(gapDirectory, "gap.json");
     let gapJson;
@@ -261,7 +273,7 @@ async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, i
         ? Object.fromEntries(Object.entries(rawSpecAnswers).filter((entry) => typeof entry[1] === "string"))
         : {};
     const analysisDirectory = path.join(gapDirectory, "01_analise");
-    const [questionsMarkdown, answersMarkdown] = await Promise.all([
+    const [questionsMarkdown, answersMarkdown] = overviewOnly ? ["", ""] : await Promise.all([
         readIfExists(path.join(analysisDirectory, "perguntas.md")),
         readIfExists(path.join(analysisDirectory, "respostas.md"))
     ]);
@@ -294,12 +306,15 @@ async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, i
             };
         })
         : [];
-    const documents = await listFiles(gapDirectory, workspaceRoot);
+    const documents = overviewOnly ? [] : await listFiles(gapDirectory, workspaceRoot);
     const jiraReferencePath = path.join(gapDirectory, "jira-reference.json");
     let jiraEpic = null;
-    let planApproved = null;
+    let planApproved = gapJson.status === "respostas_registradas_plano_nao_aprovado" ? false : null;
+    let jiraStoryCount = null;
     try {
         const reference = JSON.parse(await readFile(jiraReferencePath, "utf8"));
+        if (Array.isArray(reference.stories))
+            jiraStoryCount = reference.stories.length;
         const key = reference.jira?.epic_key;
         if (typeof reference.plan?.approved === "boolean") {
             planApproved = reference.plan.approved;
@@ -336,6 +351,8 @@ async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, i
             .split(path.sep)
             .join("/"),
         status: typeof gapJson.status === "string" ? gapJson.status : null,
+        updatedAt: typeof gapJson.updated_at === "string" ? gapJson.updated_at : null,
+        jiraStoryCount,
         currentStage: typeof gapJson.current_stage === "number"
             ? gapJson.current_stage
             : null,
@@ -349,7 +366,7 @@ async function readGapSummary(workspaceRoot, projectsDirectory, directoryName, i
         documents
     };
 }
-async function discoverGaps(workspaceRoot) {
+async function discoverGaps(workspaceRoot, overviewOnly = false) {
     const projectsDirectory = path.join(workspaceRoot, "KOMATSU", "projetos");
     let entries;
     try {
@@ -365,7 +382,7 @@ async function discoverGaps(workspaceRoot) {
             !entry.name.includes("__")) {
             continue;
         }
-        const gap = await readGapSummary(workspaceRoot, projectsDirectory, entry.name);
+        const gap = await readGapSummary(workspaceRoot, projectsDirectory, entry.name, false, overviewOnly);
         if (gap)
             gaps.push(gap);
     }
@@ -429,6 +446,35 @@ export function createServer(workspaceRoot, tab) {
         name: "Komatsu Factory Wizard",
         version: "0.1.0"
     });
+    const taskWrites = new Map();
+    async function serializeTaskWrite(gapId, write) {
+        const previous = taskWrites.get(gapId);
+        const next = previous ? previous.catch(() => undefined).then(write) : write();
+        taskWrites.set(gapId, next);
+        try {
+            return await next;
+        }
+        finally {
+            if (taskWrites.get(gapId) === next)
+                taskWrites.delete(gapId);
+        }
+    }
+    server.registerTool("open_factory_control_tower", {
+        title: "Abrir Control Tower",
+        description: "Abre ou atualiza a Control Tower de GAPs. Se a aba não estiver conectada, abra controlTower.url no navegador do Cursor. Depois aguarde ações com wait_factory_wizard_message.",
+        inputSchema: z.object({ gapId: z.string().min(1).optional() }),
+        annotations: { readOnlyHint: true }
+    }, async ({ gapId }) => {
+        tab.refreshControlTower(gapId);
+        const controlTower = tab.controlTower;
+        if (gapId && !controlTower.connected) {
+            const url = new URL(controlTower.url);
+            url.searchParams.set("gap", gapId);
+            controlTower.url = url.href;
+        }
+        const result = { controlTower };
+        return { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result };
+    });
     server.registerTool("open_factory_wizard", {
         title: "Abrir Factory Wizard",
         description: "Atualiza a aba do Factory Wizard (fora do chat) com os GAPs e documentos presentes no workspace. " +
@@ -439,7 +485,7 @@ export function createServer(workspaceRoot, tab) {
         annotations: {
             readOnlyHint: true
         }
-    }, async ({ mode, gapId, workflow }) => {
+    }, async ({ mode, intakeOnly, gapId, workflow }) => {
         let gaps = await discoverGaps(resolvedWorkspaceRoot);
         // `new` is the explicit entry point used by /gap-init: always begin at
         // the choice screen, even if the chat happens to mention an open GAP.
@@ -474,6 +520,7 @@ export function createServer(workspaceRoot, tab) {
         };
         const state = {
             mode,
+            intakeOnly,
             gaps,
             selectedGapId: selectedGap,
             tasksRefresh: false,
@@ -497,7 +544,7 @@ export function createServer(workspaceRoot, tab) {
     server.registerTool("wait_factory_wizard_message", {
         title: "Aguardar ação na aba do Factory Wizard",
         description: "Aguarda a próxima ação do usuário na aba do Factory Wizard e devolve a mensagem que o wizard enviaria ao chat. " +
-            "Processe a mensagem conforme /gap-init e AGENTS.md, reabra open_factory_wizard e chame esta tool novamente. " +
+            "Processe a mensagem conforme o comando que abriu a sessão (/control-tower ou /gap-init) e AGENTS.md. Atualize a interface em uso e chame esta tool novamente. " +
             "Se retornar status=no_message, chame de novo para continuar aguardando.",
         inputSchema: WaitMessageSchema,
         annotations: { readOnlyHint: true }
@@ -526,7 +573,8 @@ export function createServer(workspaceRoot, tab) {
                         text: JSON.stringify({
                             status: "no_message",
                             wizardTab: { url: tab.url, connected: tab.connected },
-                            instruction: "Nenhuma ação do usuário no período. Chame wait_factory_wizard_message novamente para continuar aguardando. Se wizardTab.connected for false, reabra a aba com browser_navigate antes."
+                            controlTower: tab.controlTower,
+                            instruction: "Nenhuma ação do usuário no período. Reabra a interface em uso se desconectada e volte a aguardar com wait_factory_wizard_message."
                         }, null, 2)
                     }]
             };
@@ -534,12 +582,11 @@ export function createServer(workspaceRoot, tab) {
         return {
             content: [{
                     type: "text",
-                    text: `${message}\n\n---\nMensagem recebida da aba do Factory Wizard. Depois de processar, reabra open_factory_wizard com o estado atualizado e chame wait_factory_wizard_message para aguardar a próxima ação.`
+                    text: `${message}\n\n---\nAção recebida da interface local. Atualize a interface em uso conforme o comando que abriu o fluxo e chame wait_factory_wizard_message para aguardar a próxima ação.`
                 }]
         };
     });
-    async function loadGapContext({ gapId }) {
-        const gaps = await discoverGaps(resolvedWorkspaceRoot);
+    async function findGap(gapId, gaps) {
         const matches = gaps.filter((gap) => gap.gapId === gapId);
         if (matches.length !== 1) {
             throw new Error(`Não foi possível localizar um único GAP para ${gapId}.`);
@@ -547,6 +594,11 @@ export function createServer(workspaceRoot, tab) {
         const summary = await readGapSummary(resolvedWorkspaceRoot, path.join(resolvedWorkspaceRoot, "KOMATSU", "projetos"), path.basename(matches[0].relativePath), true);
         if (!summary)
             throw new Error(`Não foi possível ler os artefatos de ${gapId}.`);
+        return summary;
+    }
+    async function loadGapContext({ gapId }) {
+        const gaps = await discoverGaps(resolvedWorkspaceRoot);
+        const summary = await findGap(gapId, gaps);
         const detailedGaps = gaps.map((gap) => gap.gapId === gapId ? summary : gap);
         const currentStage = summary.currentStage ?? 1;
         const phase = currentStage > 1
@@ -659,8 +711,23 @@ export function createServer(workspaceRoot, tab) {
             "concluido só é aceito para tarefa em validando (o usuário confirmou uma tarefa manual e pediu a validação no SAP), sempre com evidence do que foi lido. " +
             "Não altera gap.json, o SAP nem o Jira.",
         inputSchema: SaveGapTasksSchema
-    }, (args) => saveGapTasks(args));
+    }, (args) => serializeTaskWrite(args.gapId, () => saveGapTasks(args)));
     tab.setToolHandler(async (name, args) => {
+        if (name === "list_control_tower_gaps") {
+            const gaps = await discoverGaps(resolvedWorkspaceRoot, true);
+            return tabResult(gaps.map(({ stages, specAnswers, analysisQuestions, documents, planMarkdown, ...gap }) => ({
+                ...gap,
+                stages: stages.map(({ number, name, status }) => ({ number, name, status })),
+                hasTasks: stages.some((stage) => stage.tasks.length > 0)
+            })));
+        }
+        if (name === "load_control_tower_gap") {
+            const { gapId } = LoadGapContextSchema.parse(args);
+            const gap = await findGap(gapId, await discoverGaps(resolvedWorkspaceRoot, true));
+            return tabResult({ ...gap, revision: gap.planMarkdown ? planRevision(gap.planMarkdown) : null });
+        }
+        if (name === "submit_control_tower_action")
+            return submitTowerAction(TowerActionSchema.parse(args));
         if (name === "load_factory_gap_context")
             return loadGapContext(LoadGapContextSchema.parse(args));
         if (name === "stage_factory_documents")
@@ -668,14 +735,37 @@ export function createServer(workspaceRoot, tab) {
         if (name === "save_factory_jira_reference")
             return saveJiraReference(SaveJiraReferenceSchema.parse(args));
         // Só a aba chama estas ações: são elas que registram a decisão do usuário.
-        if (name === "request_factory_task_development")
-            return requestTaskDevelopment(TaskActionSchema.parse(args));
-        if (name === "request_factory_task_adjustment")
-            return requestTaskAdjustment(TaskAdjustmentSchema.parse(args));
-        if (name === "confirm_factory_gap_task")
-            return confirmTask(TaskActionSchema.parse(args));
+        if (name === "request_factory_task_development") {
+            const input = TaskActionSchema.parse(args);
+            return serializeTaskWrite(input.gapId, () => requestTaskDevelopment(input));
+        }
+        if (name === "request_factory_task_adjustment") {
+            const input = TaskAdjustmentSchema.parse(args);
+            return serializeTaskWrite(input.gapId, () => requestTaskAdjustment(input));
+        }
+        if (name === "confirm_factory_gap_task") {
+            const input = TaskActionSchema.parse(args);
+            return serializeTaskWrite(input.gapId, () => confirmTask(input));
+        }
         throw new Error(`Tool não disponível para a aba do wizard: ${name}`);
     });
+    async function submitTowerAction(input) {
+        const gap = await findGap(input.gapId, await discoverGaps(resolvedWorkspaceRoot, true));
+        if (input.action !== "submit_analysis_answers") {
+            if (!gap.planMarkdown || planRevision(gap.planMarkdown) !== input.revision) {
+                throw new Error("O plano mudou desde que foi aberto. Atualize o GAP e revise a versão atual.");
+            }
+            if (input.action === "approve_development_plan" && gap.planApproved) {
+                throw new Error("Este plano já foi aprovado.");
+            }
+        }
+        tab.pushMessage(JSON.stringify({
+            type: "komatsu_control_tower_submission",
+            ...input,
+            planPath: "01_analise/DEVELOPMENT_PLAN.md"
+        }, null, 2));
+        return tabResult({ accepted: true });
+    }
     async function saveJiraReference({ gapId, epicKey, epicId, summary, url, issueType }) {
         if (!["epic", "épico"].includes(issueType.trim().toLocaleLowerCase("pt-BR"))) {
             throw new Error("A referência só pode ser salva quando o Jira confirmar que o item é um Epic/Épico.");
@@ -954,7 +1044,7 @@ export function createServer(workspaceRoot, tab) {
             task.evidence && `- Evidência até agora: ${task.evidence}`,
             task.adjustment_note && kind !== "adjust" && `- Último ajuste pedido pelo usuário: ${task.adjustment_note}`
         ].filter(Boolean).join("\n");
-        const footer = `- Depois, reabra open_factory_wizard e volte a aguardar com wait_factory_wizard_message.`;
+        const footer = `- Depois, atualize a interface em uso e volte a aguardar com wait_factory_wizard_message.`;
         if (kind === "validate") {
             const checks = task.verification?.length
                 ? task.verification
@@ -1072,11 +1162,12 @@ export function createServer(workspaceRoot, tab) {
             `komatsu_factory_wizard_task_confirmed`,
             `GAP ${gapId}: o usuário confirmou na aba a tarefa ${task.id} · ${task.title}.`,
             task.evidence ? `Evidência registrada: ${task.evidence}` : "",
-            "Não é preciso responder com outra ação. Reabra open_factory_wizard se houver estado novo e volte a aguardar com wait_factory_wizard_message."
+            "Atualize a interface em uso se houver estado novo e volte a aguardar com wait_factory_wizard_message."
         ].filter(Boolean).join("\n"));
         return tasksReceipt(document);
     }
     async function refreshTabGap(directoryName, gapId) {
+        tab.refreshControlTower();
         const current = tab.currentState();
         if (!current || !Array.isArray(current.gaps) || !current.gaps.some((gap) => gap.gapId === gapId))
             return;
