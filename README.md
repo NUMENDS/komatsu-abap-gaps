@@ -58,23 +58,21 @@ Autor: <nome completo>
 
 O `.docx` e o JSON saem na mesma pasta da EF. O nome do arquivo segue `KOMATSU_REL_..._EspTec_<data>_V0.docx`.
 
-### 2. Subir o MCP local e abrir o wizard
+### 2. Subir os MCPs locais e abrir a Factory
 
-O `komatsu-factory-wizard` está em `.cursor/mcp.json`. O Cursor sobe este processo e precisa ser o dono dele:
+O Cursor inicia dois servidores de `.cursor/mcp.json`. O Factory Wizard abre com `/gap-init`. A Control Tower abre com `/control-tower` para acompanhar os GAPs, revisar planos e gerenciar tarefas.
 
-```text
-node ${workspaceFolder}/tools/factory-wizard/dist/main.js --workspace ${workspaceFolder}
-```
-
-Na primeira vez, e depois de alterar `tools/factory-wizard`, gere o `dist` nessa pasta:
+Na primeira vez, instale as dependências de `tools/factory` e gere as duas interfaces:
 
 ```bash
+cd tools/factory
+npm ci
 npm run build
 ```
 
-Reinicie o servidor pelo painel de MCP do Cursor. Um `node` iniciado no terminal não fica ligado à interface.
+Depois de alterar o código, gere o build novamente e reinicie `komatsu-factory-wizard` e `komatsu-control-tower` pelo painel de MCP do Cursor.
 
-Com o MCP no ar, abra a tela de seleção:
+Para usar o Wizard diretamente, abra a tela de seleção:
 
 ```text
 /gap-init

@@ -1,0 +1,60 @@
+.factory-app {
+  color-scheme: light dark;
+  --paper: light-dark(#eeefe9, #101214);
+  --tile: light-dark(#fff, #1b1f22);
+  --ink: light-dark(#171d20, #f1f3f4);
+  --sub: light-dark(#57616a, #adb7be);
+  --line: light-dark(#d4d9d5, #3a4248);
+  --track: light-dark(#e6eae7, #353e45);
+  --green: light-dark(#215d42, #a2e1bc);
+  --green-bg: light-dark(#e8f4ed, #223b32);
+  --amber: light-dark(#704900, #ffda84);
+  --amber-bg: light-dark(#fff0d0, #3d301a);
+  --danger: light-dark(#a62921, #ffb4ab);
+  --yellow: #f0b528;
+  --content-width: 1440px;
+  min-height: 100vh;
+  font: 400 14px/1.45 system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+body:has(.factory-app) { margin: 0; }
+.factory-app *, .factory-app *::before, .factory-app *::after { box-sizing: border-box; }
+.factory-app button, .factory-app input, .factory-app select, .factory-app textarea { font: inherit; color: inherit; }
+.factory-app button:enabled { cursor: pointer; }
+.factory-app button:disabled { opacity: .62; }
+.factory-app :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; }
+.factory-app a { color: var(--amber); }
+.factory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 22px clamp(15px, 4vw, 35px) 24px;
+  color: #f5f6f1;
+  background: #20282e;
+}
+.factory-identity { display: flex; align-items: center; gap: clamp(8px, 2vw, 17px); min-width: 0; }
+.factory-brand { margin: 0; font-size: 12px; font-weight: 750; letter-spacing: .11em; }
+.factory-header h1 { margin: 5px 0 0; font-size: clamp(29px, 4.4vw, 42px); line-height: 1.1; letter-spacing: -.045em; }
+.factory-header .factory-subtitle { margin: 6px 0 0; color: #c4ccd0; }
+.factory-header-actions { display: flex; align-items: end; gap: 10px 20px; flex-wrap: wrap; }
+.factory-content { max-width: var(--content-width); margin: 0 auto; padding: 17px clamp(13px, 4vw, 35px) 25px; }
+.factory-panel { min-width: 0; overflow-wrap: anywhere; background: var(--tile); border: 1px solid var(--line); border-radius: 11px; }
+.factory-app .factory-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--tile);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 650;
+}
+.factory-app .factory-primary { background: var(--yellow); border-color: transparent; color: #241a03; font-weight: 750; }
+.factory-app .factory-header-link { color: #f5f6f1; background: transparent; border-color: #687680; }

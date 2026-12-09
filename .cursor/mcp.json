@@ -3,13 +3,21 @@
     "komatsu-factory-wizard": {
       "command": "node",
       "args": [
-        "${workspaceFolder}/tools/factory-wizard/dist/main.js",
+        "${workspaceFolder}/tools/factory/dist/factory-wizard.js",
         "--workspace",
         "${workspaceFolder}"
       ],
       "env": {
         "FACTORY_WIZARD_TAB": "1"
       }
+    },
+    "komatsu-control-tower": {
+      "command": "node",
+      "args": [
+        "${workspaceFolder}/tools/factory/dist/control-tower.js",
+        "--workspace",
+        "${workspaceFolder}"
+      ]
     }
   }
 }

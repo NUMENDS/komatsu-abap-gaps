@@ -1,25 +1,30 @@
 # Control Tower Komatsu
 
-Chame open_factory_control_tower de komatsu-factory-wizard. Se controlTower.connected
+Chame open_factory_control_tower de komatsu-control-tower. Se controlTower.connected
 for falso, abra controlTower.url em uma aba lateral do navegador do Cursor.
 Use browser_tabs com action "new" e position "side", depois browser_navigate
 com o viewId retornado. A abertura inicial apenas exibe dados locais.
 
-Chame wait_factory_wizard_message e repita se a espera expirar. A ferramenta
+Chame wait_control_tower_message e repita se a espera expirar. A ferramenta
 entrega ao chat as ações feitas na aba.
 
 ## Novo GAP
 
 - Para komatsu_control_tower_submission com action "new_gap", chame
-  open_factory_wizard com mode "new", intakeOnly true e sem gapId. Abra a
-  URL do Wizard se a aba ainda não estiver conectada. O usuário escolhe
-  “Novo GAP” para iniciar o fluxo de documentos e Jira.
+  open_factory_wizard de komatsu-factory-wizard com mode "new", intakeOnly true,
+  controlTowerUrl com o valor de controlTower.url e sem gapId. Abra a URL
+  do Wizard se a aba ainda não estiver conectada. O usuário escolhe Novo GAP
+  e envia os documentos na aba. Enquanto estiver no Intake,
+  aguarde ações em wait_factory_wizard_message, inclusive após cada devolutiva.
 - Para list_assigned_epics e komatsu_factory_wizard_intake, siga as regras de
   documentos, validação e Jira de [gap-init.md](gap-init.md). Ao devolver os
-  épicos, preserve o modo e passe novamente intakeOnly true.
+  épicos ou uma validação que impeça o Intake, preserve o modo, os dados já
+  carregados, intakeOnly true e controlTowerUrl.
 - Quando o Intake criar o GAP, registre os artefatos de análise conforme
   AGENTS.md e o orquestrador. Chame open_factory_control_tower com o gapId
-  confirmado. Continue a análise, o plano e as tarefas pela Control Tower.
+  confirmado. Use a URL retornada se a aba tiver sido fechada. Volte a
+  aguardar com wait_control_tower_message e continue a
+  análise, o plano e as tarefas pela Control Tower.
 
 ## GAP existente
 
@@ -33,8 +38,10 @@ entrega ao chat as ações feitas na aba.
 - Para approve_development_plan, confirme explicitApproval true. O campo
   revision é o SHA-256 do plano aprovado pelo usuário. Confira se corresponde
   à versão armazenada antes de implementar ou sincronizar. Siga AGENTS.md,
-  inclusive a sincronização do Jira e o registro de tarefas.
+  inclusive a sincronização do Jira e o registro de tarefas com
+  save_control_tower_gap_tasks.
 - Para desenvolvimento, ajuste, validação e confirmação de tarefas, siga
-  AGENTS.md e [gap-init.md](gap-init.md), mantendo a Control Tower como interface.
+  AGENTS.md. Na Control Tower, use save_control_tower_gap_tasks com os mesmos
+  modos e regras da ferramenta de tarefas do Wizard.
 - Ao concluir a ação, chame open_factory_control_tower para atualizar a mesma
-  aba e volte a chamar wait_factory_wizard_message.
+  aba e volte a chamar wait_control_tower_message.

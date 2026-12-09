@@ -274,6 +274,7 @@ O plano está aprovado. A criação dos objetos pode ocorrer sem a massa. O pass
 | 2026-12-04 | Oito tabelas criadas e ativadas no mandante 100, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900784. |
 | 2026-12-07 | Campos de negócio passaram a usar elemento de dados standard. O mandante das oito tabelas usa `MANDT`. Código fixo, unidade do arquivo e sequência continuam com tipo embutido. |
 | 2026-12-07 | Nomes de campo e descrições das tabelas customizadas passaram para inglês. Elementos standard não foram alterados. |
+| 2026-12-09 | Programa ZMMR_JAPAN_ORDER criado e ativado no mandante 100, request DS4K900784. Classe de mensagem ZMMM_JAPAN_ORDER. Transação ZMMJAPANORDER ainda não criada. |
 
 ---
 
