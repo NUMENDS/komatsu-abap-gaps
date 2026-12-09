@@ -6,8 +6,10 @@ const artifactRules = [
     { number: "2", name: "Dev (TDD)", directory: "02_dev", match: /\.(?:abap|asddls|asddl|asbdef)$/i },
     { number: "3", name: "Revisão", directory: "03_review", match: /^(?:review|revisao|revisão)[-_. ].*\.(?:md|pdf|docx)$/i },
     { number: "4", name: "ATC", directory: "04_atc", match: /^atc[-_. ].*\.(?:md|pdf|docx|xml|json)$/i },
-    { number: "5", name: "Testes + bugs", directory: "05_testes", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i },
-    { number: "6", name: "Documentação", directory: "06_doc", match: /^(?:et|co)[-_. ].*\.(?:md|pdf|docx)$/i }
+    { number: "4", name: "ATC", directory: "04_atc", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Relatório de testes (ATC)" },
+    { number: "5", name: "Testes + bugs", directory: "05_testes", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Relatório de testes" },
+    { number: "6", name: "Documentação", directory: "06_doc", match: /^et[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Especificação técnica" },
+    { number: "7", name: "Encerramento", directory: "06_doc", match: /^co[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Plano de cutover" }
 ];
 function statusKey(status) {
     return status.normalize("NFD").replace(/\p{Diacritic}/gu, "").trim().toLowerCase().replace(/[\s-]+/g, "_");
@@ -43,10 +45,17 @@ async function findArtifacts(gapRoot, rule) {
     try {
         if (!(await lstat(directory)).isDirectory())
             return [];
-        return (await readdir(directory, { withFileTypes: true }))
-            .filter((entry) => entry.isFile() && rule.match.test(entry.name))
-            .map((entry) => rule.directory + "/" + entry.name)
-            .sort();
+        const entries = (await readdir(directory, { withFileTypes: true }))
+            .filter((entry) => entry.isFile() && rule.match.test(entry.name));
+        const files = await Promise.all(entries.map(async (entry) => {
+            if (rule.delivery) {
+                const file = await lstat(path.join(directory, entry.name));
+                if (!file.isFile() || file.size === 0)
+                    return null;
+            }
+            return rule.directory + "/" + entry.name;
+        }));
+        return files.filter((file) => file !== null).sort();
     }
     catch (failure) {
         if (failure.code === "ENOENT")
@@ -54,15 +63,30 @@ async function findArtifacts(gapRoot, rule) {
         throw failure;
     }
 }
+async function readStageArtifacts(gapRoot, stages) {
+    const evidence = await Promise.all(artifactRules.map(async (rule) => ({ rule, files: await findArtifacts(gapRoot, rule) })));
+    const groups = new Map();
+    for (const { rule, files } of evidence) {
+        if (!files.length)
+            continue;
+        const group = groups.get(rule.number) ?? {
+            number: rule.number,
+            name: stages.find((stage) => stage.number === rule.number)?.name ?? rule.name,
+            files: [],
+            deliveries: []
+        };
+        if (rule.delivery)
+            group.deliveries.push({ title: rule.delivery, files });
+        else
+            group.files.push(...files);
+        groups.set(rule.number, group);
+    }
+    return [...groups.values()];
+}
 export async function readTowerProgress(gapRoot, gap) {
-    const evidence = await Promise.all(artifactRules.map(async (rule) => ({
-        number: rule.number,
-        name: gap.stages.find((stage) => stage.number === rule.number)?.name ?? rule.name,
-        files: await findArtifacts(gapRoot, rule)
-    })));
     return {
         laterActivity: latestActivity(gap.stages, gap.currentStage),
-        artifacts: evidence.filter((stage) => stage.files.length > 0),
+        artifacts: await readStageArtifacts(gapRoot, gap.stages),
         blockers: gap.gateBlockers,
         humanReason: gap.humanReason,
         gatePassed: gap.gatePassed,

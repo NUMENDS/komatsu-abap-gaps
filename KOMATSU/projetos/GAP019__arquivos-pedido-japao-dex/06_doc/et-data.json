@@ -1,0 +1,121 @@
+{
+  "gap_id": "GAP019",
+  "gap_name": "Arquivos de pedido Japão DEX",
+  "request_id": "DS4K900784",
+  "sistema": "KOMATSU_DEV_110",
+  "modulo": "MM",
+  "projeto": "Komatsu",
+  "desenvolvedor": "builder",
+  "data": "09/12/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EF GAP-019 v1",
+  "requisitos_lista": "RN-01, RN-02, RN-03, RN-04, RN-05, RN-06, RN-07, RN-08, RN-09, RN-10, RN-11, RN-12",
+  "objetivo_paragrafo": "Este documento apresenta a especificação técnica do GAP Arquivos de pedido Japão DEX (request DS4K900784), responsável por gravar os arquivos de pedido e de forecast a partir de pedidos e acordos liberados, e comprova a aderência à Especificação Funcional EF GAP-019.",
+  "problema": "O Japão recebe pedido e forecast por arquivo de largura fixa. O S/4 não gera esses arquivos no fluxo standard do pedido.",
+  "resultado_esperado": "A transação ZMMJAPANORDER gera ORDERS.1 a ORDERS.9 e o arquivo de forecast, em ISO-8859-1 e com quebra LF, só para documentos elegíveis.",
+  "fluxo": "ZMMJAPANORDER\n    ↓\nZMMR_JAPAN_ORDER\n    ↓\nlcl_application=>execute\n    ↓\nlcl_orders / lcl_forecast\n    ↓\nOPEN DATASET",
+  "visao_geral": "O programa lê pedido e acordo pelas CDS de API, aplica as tabelas ZMMT_* e a autorização da tela ou os pares do job, monta as linhas de largura fixa e grava a pasta. A sequência diária só avança depois que ORDERS.1 é gravado. O job força as duas saídas.",
+  "objetos": [
+    { "tipo": "Programa", "objeto": "ZMMR_JAPAN_ORDER", "papel": "Ponto de entrada e classes locais" },
+    { "tipo": "Include", "objeto": "ZMMR_JAPAN_ORDER_TOP", "papel": "Tela e constantes de layout e mensagem" },
+    { "tipo": "Include", "objeto": "ZMMR_JAPAN_ORDER_CLS", "papel": "Pedidos, forecast, arquivos e sequência" },
+    { "tipo": "Transação", "objeto": "ZMMJAPANORDER", "papel": "SAP GUI, task DS4K900785" },
+    { "tipo": "Mensagem", "objeto": "ZMMM_JAPAN_ORDER", "papel": "Mensagens 001 a 011" },
+    { "tipo": "Tabela", "objeto": "ZMMT_TIPO_PED", "papel": "Tipos de pedido elegíveis" },
+    { "tipo": "Tabela", "objeto": "ZMMT_FORN_ELEG", "papel": "Fornecedores elegíveis" },
+    { "tipo": "Tabela", "objeto": "ZMMT_TIPO_ACOR", "papel": "Tipos de acordo" },
+    { "tipo": "Tabela", "objeto": "ZMMT_TIPO_LIB", "papel": "Tipo de liberação do forecast" },
+    { "tipo": "Tabela", "objeto": "ZMMT_ORG_CENTRO", "papel": "Pares do job" },
+    { "tipo": "Tabela", "objeto": "ZMMT_DEPARA_UM", "papel": "De-para de unidade" },
+    { "tipo": "Tabela", "objeto": "ZMMT_COD_FIXO", "papel": "Códigos e pastas" },
+    { "tipo": "Tabela", "objeto": "ZMMT_SEQ_PED", "papel": "Sequência diária, sem SM30" }
+  ],
+  "requirements": [
+    {
+      "id": "RN-01",
+      "title": "Elegibilidade de pedidos",
+      "spec": "Tipo e fornecedor nas tabelas de parâmetro, liberação incompleta vazia, cabeçalho não eliminado. Se nenhum passar, mensagem 001.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_orders=>run",
+      "code": "SELECT PurchaseOrder, PurchaseOrderType, PurchaseOrderDate, Language,\n       DocumentCurrency, PaymentTerms, IncotermsClassification, Supplier,\n       PurchasingOrganization, CompanyCode, CreatedByUser\n  FROM I_PurchaseOrderAPI01\n  WHERE PurchaseOrderType IN @lt_types\n    AND Supplier IN @lt_parameter_suppliers\n    AND PurchasingDocumentDeletionCode = ' '\n    AND ReleaseIsNotCompleted = ' '\n  INTO TABLE @DATA(lt_headers).\n\nIF lt_headers IS INITIAL.\n  mo_messages->add( iv_number = c_msg_no_order iv_type = c_msg_type_error ).\n  RETURN.\nENDIF."
+    },
+    {
+      "id": "RN-02",
+      "title": "Elegibilidade de itens",
+      "spec": "Item não eliminado, quantidade maior que zero e não completamente fornecido. Cada item mantido gera uma linha em ORDERS.6 e uma em ORDERS.9.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_orders=>run",
+      "code": "IF ls_item-PurchasingDocumentDeletionCode IS NOT INITIAL\n   OR ls_item-IsCompletelyDelivered IS NOT INITIAL\n   OR ls_item-OrderQuantity <= 0.\n  CONTINUE.\nENDIF."
+    },
+    {
+      "id": "RN-03",
+      "title": "Nove arquivos",
+      "spec": "Grava ORDERS.1 a ORDERS.9 na pasta do pedido sem zeros. ORDERS.7 e ORDERS.8 ficam com zero bytes.",
+      "object": "ZMMR_JAPAN_ORDER_TOP / lcl_orders=>run",
+      "code": "c_file_orders_1 TYPE string VALUE 'ORDERS.1',\nc_file_orders_7 TYPE string VALUE 'ORDERS.7',\nc_file_orders_8 TYPE string VALUE 'ORDERS.8',\nc_file_orders_9 TYPE string VALUE 'ORDERS.9'.\n\nmo_files->write_empty( mo_files->join_path( iv_directory = lv_directory iv_name = c_file_orders_7 ) ).\nmo_files->write_empty( mo_files->join_path( iv_directory = lv_directory iv_name = c_file_orders_8 ) )."
+    },
+    {
+      "id": "RN-04",
+      "title": "Chave de 58 posições",
+      "spec": "A chave tem 58 posições. Código ausente no parâmetro sai em branco, na largura da coluna.",
+      "object": "ZMMR_JAPAN_ORDER_TOP → lcl_orders=>build_key",
+      "code": "c_key_width TYPE i VALUE 58,\nc_record_key_len TYPE i VALUE 58.\n\nMETHOD build_key.\n  DATA vl_key TYPE string.\n  vl_key = lcl_format=>blank_line( c_key_width ).\n  lcl_format=>put(\n    EXPORTING iv_value = mo_parameters->value( lcl_parameters=>c_company )\n              iv_position = c_key_company_pos iv_length = c_key_company_len\n    CHANGING cv_line = vl_key )."
+    },
+    {
+      "id": "RN-05",
+      "title": "Condição e quantidade",
+      "spec": "Condição de pagamento com mais de 3 caracteres sai em branco e gera a mensagem 009. Quantidade com decimal não entra e gera a mensagem 010.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_orders=>run",
+      "code": "IF lv_terms_long = abap_true.\n  mo_messages->add(\n    iv_number = c_msg_terms_too_long iv_type = c_msg_type_warning\n    iv_var1 = ls_header-PaymentTerms\n    iv_var2 = ls_header-PurchaseOrder ).\nENDIF.\n\nIF lcl_format=>has_decimal( ls_item-OrderQuantity ) = abap_true.\n  mo_messages->add(\n    iv_number = c_msg_decimal_quantity iv_type = c_msg_type_warning\n    iv_var1 = |{ ls_item-OrderQuantity }|\n    iv_var2 = ls_header-PurchaseOrder ).\n  CONTINUE.\nENDIF."
+    },
+    {
+      "id": "RN-06",
+      "title": "Endereço de entrega",
+      "spec": "O endereço de entrega do item usa o manual, depois o de referência e, por último, o do centro.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_orders=>run",
+      "code": "ls_item_address = read_address( ls_item-ManualDeliveryAddressID ).\nIF ls_item_address-name_1 IS INITIAL AND ls_item_address-street IS INITIAL.\n  ls_item_address = read_address( ls_item-ReferenceDeliveryAddressID ).\nENDIF.\nIF ls_item_address-name_1 IS INITIAL AND ls_item_address-street IS INITIAL.\n  SELECT SINGLE AddressID FROM I_Plant WHERE Plant = @ls_item-Plant INTO @lv_plant_address.\n  ls_item_address = read_address( lv_plant_address ).\nENDIF."
+    },
+    {
+      "id": "RN-07",
+      "title": "Liberação do forecast",
+      "spec": "O forecast ignora o filtro de pedido. A liberação mais recente desempata pela data e hora de criação e, depois, pelo maior número de liberação.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_forecast=>run",
+      "code": "SORT lt_releases BY SchedulingAgreement SchedulingAgreementItem\n                    SchedgAgrmtReleaseCreationDate DESCENDING\n                    SchedgAgrmtReleaseCreationTime DESCENDING\n                    SchedulingAgreementRelease DESCENDING."
+    },
+    {
+      "id": "RN-08",
+      "title": "Unidade do forecast",
+      "spec": "Unidade sem de-para exclui a linha e gera a mensagem 005. Se não sobra linha, vale a mensagem 007.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_forecast=>run",
+      "code": "mo_messages->add( iv_number = c_msg_unit_missing iv_type = c_msg_type_warning iv_var1 = ls_division-OrderQuantityUnit )."
+    },
+    {
+      "id": "RN-09",
+      "title": "Gravação ISO-8859-1",
+      "spec": "Arquivo em ISO-8859-1, quebra LF e largura fixa. Falha de pasta de pedido não impede o forecast.",
+      "object": "ZMMR_JAPAN_ORDER_TOP / lcl_files=>write_lines",
+      "code": "c_code_page TYPE string VALUE '1100'.\n\nDATA(lo_converter) = cl_abap_conv_codepage=>create_out( codepage = c_code_page ).\nrv_bytes = lo_converter->convert( iv_text ).\n\nvl_bytes = to_bytes( lv_line && cl_abap_char_utilities=>newline ).\nTRANSFER vl_bytes TO iv_path."
+    },
+    {
+      "id": "RN-10",
+      "title": "Restrição organizacional",
+      "spec": "A tela usa a autorização do usuário. O job usa os pares cadastrados. Documento fora do escopo é ignorado.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_scope=>authority_ok",
+      "code": "AUTHORITY-CHECK OBJECT iv_object\n  ID iv_field FIELD iv_value\n  ID c_field_activity FIELD c_activity_display.\nrv_allowed = xsdbool( sy-subrc = 0 )."
+    },
+    {
+      "id": "RN-11",
+      "title": "Sequência diária",
+      "spec": "A sequência começa em 001 no dia. Acima de 999 o pedido não é gravado e a mensagem 011 é exibida. A gravação da sequência ocorre depois de ORDERS.1.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_sequence=>next_number",
+      "code": "IF vl_next > c_sequence_limit.\n  ev_blocked = abap_true.\n  RETURN.\nENDIF.\n\nmo_sequence->store( iv_order = ls_header-PurchaseOrder iv_number = lv_sequence )."
+    },
+    {
+      "id": "RN-12",
+      "title": "Mensageria standard",
+      "spec": "O programa não cria, altera nem apaga mensagem standard do pedido e não dispara impressão, e-mail ou IDoc.",
+      "object": "ZMMR_JAPAN_ORDER_CLS → lcl_application=>execute",
+      "code": "IF lv_generate_orders = abap_true.\n  lv_order_count = NEW lcl_orders(\n    io_parameters = lo_parameters\n    io_scope = lo_scope\n    io_messages = lo_messages\n    io_files = lo_files\n    io_sequence = lo_sequence\n    it_orders = s_po[]\n    it_suppliers = s_lifnr[]\n    it_plants = s_werks[] )->run( ).\nENDIF."
+    }
+  ],
+  "divergencias": "A mensagem 001 está com o texto \"Não existem pedidos abertos para essa seleção\". O literal da especificação permanece na 000, que o programa não chama. A 011 usa \"hoje\" e \"Arquivo não gravado\". Se o filtro da tela elimina todos os cabeçalhos, a 001 não é exibida. A data de entrega do cabeçalho usa a primeira divisão do primeiro item mantido."
+}

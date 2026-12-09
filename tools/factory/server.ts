@@ -131,6 +131,15 @@ import { McpServer } from "@modelcontextprotocol/server";
     timeoutSeconds: z.number().int().min(10).max(3600).default(240)
   });
 
+  function isTowerCloseMessage(message: string): boolean {
+    try {
+      const event = JSON.parse(message);
+      return event?.type === "komatsu_control_tower_submission" && event?.action === "close";
+    } catch {
+      return false;
+    }
+  }
+
   const TASKS_FILE = "tarefas.json";
 
   const TaskStatusSchema = z.enum(["pendente", "em_andamento", "aguardando_confirmacao", "validando", "concluido", "bloqueado"]);
@@ -756,6 +765,18 @@ import { McpServer } from "@modelcontextprotocol/server";
                 ...(isTower ? { controlTower: tab.controlTower } : { wizardTab: { url: tab.url, connected: tab.connected } }),
                 instruction: "Nenhuma ação no período. Reabra a aba se desconectada e retome a espera com " + waitTool + "."
               }, null, 2)
+            }]
+          };
+        }
+
+        if (isTower && isTowerCloseMessage(message)) {
+          return {
+            content: [{
+              type: "text" as const,
+              text: JSON.stringify({
+                status: "closed",
+                instruction: "A sessão da Control Tower foi encerrada pelo usuário. Finalize a espera e não reabra a aba."
+              })
             }]
           };
         }

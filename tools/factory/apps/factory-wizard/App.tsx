@@ -5,6 +5,7 @@ import { DocumentsPanel, StartPanel } from "./IntakePanels";
 import { AnalysisPanel, ExecutionPanel, PlanPanel } from "./ReviewPanels";
 import { useFactoryWizard } from "./use-factory-wizard";
 import { WizardNavigation, WizardNotice, WizardValidation } from "./WizardChrome";
+import { WizardMark } from "./WizardMark";
 import "./factory-wizard.css";
 
 const screens = {
@@ -25,6 +26,7 @@ function FactoryWizard() {
   return <FactoryShell
     className="factory-wizard"
     title="Factory Wizard"
+    mark={<WizardMark />}
     subtitle={intakeOnly ? "Envie a documentação para iniciar um novo GAP." : "Inicie um GAP ou retome um desenvolvimento."}
     actions={towerUrl && <a className="factory-button factory-header-link" href={towerUrl}>← Voltar à Control Tower</a>}
   >

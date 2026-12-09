@@ -8,6 +8,10 @@ com o viewId retornado. A abertura inicial apenas exibe dados locais.
 Chame wait_control_tower_message e repita se a espera expirar. A ferramenta
 entrega ao chat as ações feitas na aba.
 
+Quando a espera retornar status "closed", encerre o fluxo. Se a aba criada por
+este comando ainda estiver aberta e a ferramenta de navegador permitir, feche
+somente essa aba usando seu viewId.
+
 ## Novo GAP
 
 - Para komatsu_control_tower_submission com action "new_gap", chame
@@ -43,5 +47,7 @@ entrega ao chat as ações feitas na aba.
 - Para desenvolvimento, ajuste, validação e confirmação de tarefas, siga
   AGENTS.md. Na Control Tower, use save_control_tower_gap_tasks com os mesmos
   modos e regras da ferramenta de tarefas do Wizard.
-- Ao concluir a ação, chame open_factory_control_tower para atualizar a mesma
-  aba e volte a chamar wait_control_tower_message.
+- Ao concluir a ação, chame open_factory_control_tower sem gapId para
+  atualizar os dados na aba atual e manter a seção e as etapas abertas.
+  Use gapId apenas para abrir intencionalmente outro GAP. Navegue no browser
+  somente quando a aba estiver desconectada. Volte a chamar wait_control_tower_message.

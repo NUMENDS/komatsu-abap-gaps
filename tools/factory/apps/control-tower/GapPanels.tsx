@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { readAnalysisDraft, writeAnalysisDraft } from "../../src/analysis-draft";
 import { GapStageList, useGapStageExpansion } from "../../src/GapStageList";
-import { MarkdownPreview } from "../../src/shared-gap-ui";
+import { MarkdownPreview, stageProgress } from "../../src/shared-gap-ui";
 import type { TaskAction, ThemeColors } from "../../src/shared-gap-ui";
 import type { GapAction, GapDetailData } from "./tower-data";
 import { currentStageLabel, getTowerStages } from "./tower-data";
@@ -99,6 +99,7 @@ export function TasksPanel({ gap, colors, busy, selectedStage, onAction }: {
   const expansion = useGapStageExpansion();
   const artifacts = gap.progress?.artifacts ?? [];
   const stageNotes = Object.fromEntries(artifacts.map((stage) => [stage.number, <StageArtifacts key={stage.number} stage={stage} />]));
+  const stageDeliveries = Object.fromEntries(artifacts.map((stage) => [stage.number, stage.deliveries?.length ?? 0]));
   const unmapped = artifacts.filter((artifact) => !gap.stages.some((stage) => stage.number === artifact.number));
   const activity = gap.progress?.laterActivity;
   const stageProgressOverrides = Object.fromEntries(
@@ -107,6 +108,10 @@ export function TasksPanel({ gap, colors, busy, selectedStage, onAction }: {
   const activeStage = gap.stages.find((stage) => stage.number === activity?.number)?.number
     ?? artifacts.filter((artifact) => Number(artifact.number) > (gap.currentStage ?? -1)
       && gap.stages.some((stage) => stage.number === artifact.number)).at(-1)?.number;
+  const [defaultStage] = useState(() => selectedStage ?? activeStage
+    ?? gap.stages.find((stage) => Number(stage.number) === gap.currentStage)?.number
+    ?? gap.stages.find((stage) => stageProgress(stage.status) === "inProgress")?.number
+    ?? null);
 
   return <>
     <h3>Tarefas por etapa</h3>
@@ -114,8 +119,8 @@ export function TasksPanel({ gap, colors, busy, selectedStage, onAction }: {
     <GapProgress progress={gap.progress} showBlockers />
     {unmapped.map((stage) => <StageArtifacts key={stage.number} stage={stage} />)}
     <GapStageList gap={gap} colors={colors} expansion={expansion}
-      defaultOpenStage={selectedStage ?? activeStage} focusStage={selectedStage}
-      stageProgressOverrides={stageProgressOverrides} stageNotes={stageNotes}
+      defaultOpenStage={selectedStage ?? defaultStage} focusStage={selectedStage}
+      stageProgressOverrides={stageProgressOverrides} stageNotes={stageNotes} stageDeliveries={stageDeliveries}
       isTaskBusy={() => busy} onTaskAction={onAction} />
   </>;
 }

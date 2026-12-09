@@ -34,7 +34,10 @@ Não redigir o plano em Markdown solto. Preencher `template.html` via `scripts/r
 node .cursor/skills/cutover-gap/scripts/render.mjs --data <gap>/06_doc/co-data.json --out <gap>/06_doc
 ```
 
-10. Entregar `CO-<GAP-ID>.pdf`. No Close, evidência do `close` / gate = caminho do PDF.
+10. Registrar o PDF confirmado como evidência da etapa 7 (Encerramento),
+    conforme [Registro no GAP](../documentos-gap/registro-no-gap.md).
+    Use a evidência no fluxo oficial de Close quando essa etapa estiver pronta.
+    Confirme a gravação local do `gap.json` antes de entregar o plano.
 
 ## Regras
 

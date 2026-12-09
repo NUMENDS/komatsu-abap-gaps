@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { FactoryPanel, FactoryShell } from "../../src/FactoryShell";
-import { gapTheme, stageProgressLabel } from "../../src/shared-gap-ui";
+import { gapTheme, stageProgressLabel, stageWorkLabel } from "../../src/shared-gap-ui";
 import { AnalysisPanel, PlanPanel, TasksPanel } from "./GapPanels";
 import { GapProgress } from "./GapProgress";
 import { currentStageLabel, filterGaps, formatDate, gapTitle, getTowerStages } from "./tower-data";
-import type { GapCardData, GapDetailData, GapSection, PlanFilter } from "./tower-data";
+import type { GapCardData, GapDetailData, GapFilter, GapSection } from "./tower-data";
 import { useControlTower } from "./use-control-tower";
 import { TowerMark } from "./TowerMark";
 import "./control-tower.css";
 
-const filters: Array<{ value: PlanFilter; label: string }> = [
+const filters: Array<{ value: GapFilter; label: string }> = [
+  { value: "open", label: "Em aberto" },
   { value: "all", label: "Todos" },
   { value: "pending", label: "A aprovar" },
   { value: "approved", label: "Aprovados" }
@@ -30,7 +31,7 @@ function PlanBadge({ approved }: { approved: boolean | null }) {
 
 function GapCard({ gap, open }: { gap: GapCardData; open: (section: GapSection) => void }) {
   const stages = getTowerStages(gap);
-  const completed = stages.filter((stage) => stage.officialStatus === "completed").length;
+  const completed = stages.filter((stage) => stage.progress === "completed").length;
   const inProgress = stages.filter((stage) => stage.progress === "inProgress");
   const hasStageDetails = gap.hasTasks || Boolean(gap.progress?.artifacts.length);
   const primary = hasStageDetails ? "tasks" : "plan";
@@ -40,7 +41,7 @@ function GapCard({ gap, open }: { gap: GapCardData; open: (section: GapSection) 
     <h2>{gapTitle(gap)}</h2>
     <div className="ct-meta ct-stage">
       <strong>Etapa oficial · {currentStageLabel(gap)}</strong>
-      <span>{gap.stages.length ? `${completed} de ${gap.stages.length} etapas concluídas` : "Sem etapas detalhadas"}</span>
+      <span>{stages.length ? `${completed} de ${stages.length} etapas concluídas` : "Sem etapas detalhadas"}</span>
     </div>
     {stages.length > 0 && <div className="ct-progress" aria-hidden="true">
       {stages.map((stage) => <span key={stage.number} data-progress={stage.progress} />)}
@@ -82,7 +83,7 @@ function Overview({ gap, openStage }: { gap: GapDetailData; openStage: (stage: s
         <button type="button" className="ct-stage-link" onClick={() => openStage(stage.number)}>
           <span><strong>{stage.name}</strong><span aria-hidden="true">↗</span></span>
           <span className="ct-sr-only">Abrir tarefas desta etapa</span>
-          <small>{stageProgressLabel(stage.progress)}
+          <small>{stage.artifacts?.deliveries?.length && stage.progress === stage.officialStatus ? "Oficial: " : ""}{stageWorkLabel(stage.progress, stage.officialStatus)}
             {stage.progress !== stage.officialStatus && ` · Oficial: ${stageProgressLabel(stage.officialStatus)}`}
           </small>
           {stage.percent !== null && stage.tasks
@@ -91,8 +92,11 @@ function Overview({ gap, openStage }: { gap: GapDetailData; openStage: (stage: s
               <strong>{stage.percent}%</strong>
               <progress className="ct-stage-meter" value={stage.percent} max={100} aria-label="Tarefas concluídas" />
             </span>
-            : <small className="ct-muted">Sem tarefas cadastradas</small>}
-          {gap.progress?.artifacts.some((entry) => entry.number === stage.number) && <small className="ct-signal-label">Arquivos encontrados</small>}
+            : !stage.artifacts?.deliveries?.length && <small className="ct-muted">Sem tarefas cadastradas</small>}
+          {stage.artifacts?.deliveries?.map((delivery) => <small className="ct-delivery-check" key={delivery.title}>
+            <span aria-hidden="true">✓ </span>{delivery.title} · entrega concluída
+          </small>)}
+          {Boolean(stage.artifacts?.files.length) && <small className="ct-signal-label">Arquivos encontrados</small>}
         </button>
       </li>)}
     </ol>}
@@ -102,22 +106,42 @@ function Overview({ gap, openStage }: { gap: GapDetailData; openStage: (stage: s
 export function ControlTower() {
   const tower = useControlTower();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<PlanFilter>("all");
+  const [filter, setFilter] = useState<GapFilter>("open");
   const [targetStage, setTargetStage] = useState<{ gapId: string; number: string } | null>(null);
   const gaps = tower.gaps ?? [];
   const visible = filterGaps(gaps, query, filter);
   const colors = gapTheme(tower.theme);
   const detail = tower.detail;
 
+  if (tower.closed) return <FactoryShell className="control-tower" title="Control Tower" mark={<TowerMark />}>
+    <p className="ct-message" role="status">Sessão encerrada. Você já pode fechar esta aba.</p>
+  </FactoryShell>;
+
   return <FactoryShell className="control-tower" title="Control Tower" mark={<TowerMark />} actions={<>
     {tower.gaps && <p className="ct-total"><strong>{gaps.length}</strong> {gaps.length === 1 ? "GAP no projeto" : "GAPs no projeto"}</p>}
-    <button type="button" className="ct-text-action ct-refresh" onClick={tower.reload} disabled={!tower.connected}>Atualizar</button>
     <button type="button" className="factory-button factory-primary" onClick={() => void tower.newGap()} disabled={!tower.connected || tower.busy}>+ Novo GAP</button>
+    <button type="button" className="factory-button factory-header-link" onClick={() => void tower.close()}
+      disabled={!tower.connected || tower.busy}>Encerrar</button>
   </>}>
       {tower.problem && <div className="ct-message" role="alert">{tower.problem}</div>}
       {tower.feedback && <p className="ct-message" role="status">{tower.feedback}</p>}
+      <div className="ct-toolbar">
+        {tower.gapId
+          ? <button type="button" className="ct-text-action" onClick={() => { setTargetStage(null); tower.navigate(null); }}>← Voltar aos GAPs</button>
+          : tower.gaps && <div className="ct-actions" role="group" aria-label="Filtros de GAPs">
+            {filters.map(({ value, label }) => <button key={value} className="ct-filter" type="button"
+              aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} <small>{filterGaps(gaps, "", value).length}</small></button>)}
+          </div>}
+        <div className="ct-toolbar-actions">
+          <button type="button" className="factory-button ct-refresh" title="Atualizar" aria-label="Atualizar"
+            onClick={tower.reload} disabled={!tower.connected}>
+            <span aria-hidden="true">⟳</span>
+          </button>
+          {!tower.gapId && tower.gaps && <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+            aria-label="Buscar por GAP, nome ou épico" placeholder="Buscar GAP, nome ou épico" />}
+        </div>
+      </div>
       {tower.gapId ? <>
-        <button type="button" className="ct-text-action ct-back" onClick={() => { setTargetStage(null); tower.navigate(null); }}>← Voltar aos GAPs</button>
         {detail ? <FactoryPanel className="ct-panel" aria-labelledby="ct-detail-title" key={detail.gapId}>
           <div className="ct-meta"><code>{detail.gapId}</code><PlanBadge approved={detail.planApproved} /></div>
           <h2 id="ct-detail-title">{gapTitle(detail)}</h2>
@@ -136,17 +160,9 @@ export function ControlTower() {
             selectedStage={targetStage?.gapId === detail.gapId ? targetStage.number : undefined} onAction={tower.task} />}
         </FactoryPanel> : !tower.problem && <p role="status">Carregando {tower.gapId}…</p>}
       </> : tower.gaps ? <>
-        <div className="ct-toolbar">
-          <div className="ct-actions" role="group" aria-label="Situação do plano">
-            {filters.map(({ value, label }) => <button key={value} className="ct-filter" type="button"
-              aria-pressed={filter === value} onClick={() => setFilter(value)}>{label} <small>{filterGaps(gaps, "", value).length}</small></button>)}
-          </div>
-          <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-            aria-label="Buscar por GAP, nome ou épico" placeholder="Buscar GAP, nome ou épico" />
-        </div>
         {visible.length ? <section className="ct-grid" aria-label="GAPs do projeto">
           {visible.map((gap) => <GapCard key={gap.gapId} gap={gap} open={(section) => tower.navigate(gap.gapId, section)} />)}
-        </section> : <p className="ct-muted">{gaps.length ? "Nenhum GAP encontrado para esta busca." : "Nenhum GAP encontrado no projeto."}</p>}
+        </section> : <p className="ct-muted">{gaps.length ? "Nenhum GAP corresponde aos filtros." : "Nenhum GAP encontrado no projeto."}</p>}
       </> : !tower.problem && <p role="status">Carregando os GAPs do projeto…</p>}
   </FactoryShell>;
 }

@@ -9,7 +9,8 @@ type StageInput = {
 };
 
 type StageReference = { number: string; name: string };
-type ArtifactStage = StageReference & { files: string[] };
+export type StageDelivery = { title: string; files: string[] };
+type ArtifactStage = StageReference & { files: string[]; deliveries: StageDelivery[] };
 export type StageTaskProgress = { total: number; completed: number; active: number };
 export type TowerProgress = {
   laterActivity: (StageReference & { source: "orchestrator" | "tasks" }) | null;
@@ -22,12 +23,15 @@ export type TowerProgress = {
 
 const activeTaskStatus = new Set(["em_andamento", "aguardando_confirmacao", "validando"]);
 const trackedStatus = new Set([...activeTaskStatus, "concluido"]);
-const artifactRules = [
+type ArtifactRule = StageReference & { directory: string; match: RegExp; delivery?: string };
+const artifactRules: ArtifactRule[] = [
   { number: "2", name: "Dev (TDD)", directory: "02_dev", match: /\.(?:abap|asddls|asddl|asbdef)$/i },
   { number: "3", name: "Revisão", directory: "03_review", match: /^(?:review|revisao|revisão)[-_. ].*\.(?:md|pdf|docx)$/i },
   { number: "4", name: "ATC", directory: "04_atc", match: /^atc[-_. ].*\.(?:md|pdf|docx|xml|json)$/i },
-  { number: "5", name: "Testes + bugs", directory: "05_testes", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i },
-  { number: "6", name: "Documentação", directory: "06_doc", match: /^(?:et|co)[-_. ].*\.(?:md|pdf|docx)$/i }
+  { number: "4", name: "ATC", directory: "04_atc", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Relatório de testes (ATC)" },
+  { number: "5", name: "Testes + bugs", directory: "05_testes", match: /^rt[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Relatório de testes" },
+  { number: "6", name: "Documentação", directory: "06_doc", match: /^et[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Especificação técnica" },
+  { number: "7", name: "Encerramento", directory: "06_doc", match: /^co[-_. ].*\.(?:md|pdf|docx)$/i, delivery: "Plano de cutover" }
 ];
 
 function statusKey(status: string): string {
@@ -61,32 +65,51 @@ function taskProgressByStage(stages: StageInput[]): TowerProgress["tasksByStage"
   }));
 }
 
-async function findArtifacts(gapRoot: string, rule: typeof artifactRules[number]): Promise<string[]> {
+async function findArtifacts(gapRoot: string, rule: ArtifactRule): Promise<string[]> {
   const directory = path.join(gapRoot, rule.directory);
   try {
     if (!(await lstat(directory)).isDirectory()) return [];
-    return (await readdir(directory, { withFileTypes: true }))
-      .filter((entry) => entry.isFile() && rule.match.test(entry.name))
-      .map((entry) => rule.directory + "/" + entry.name)
-      .sort();
+    const entries = (await readdir(directory, { withFileTypes: true }))
+      .filter((entry) => entry.isFile() && rule.match.test(entry.name));
+    const files = await Promise.all(entries.map(async (entry) => {
+      if (rule.delivery) {
+        const file = await lstat(path.join(directory, entry.name));
+        if (!file.isFile() || file.size === 0) return null;
+      }
+      return rule.directory + "/" + entry.name;
+    }));
+    return files.filter((file): file is string => file !== null).sort();
   } catch (failure) {
     if ((failure as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw failure;
   }
 }
 
+async function readStageArtifacts(gapRoot: string, stages: StageInput[]): Promise<ArtifactStage[]> {
+  const evidence = await Promise.all(artifactRules.map(async (rule) => ({ rule, files: await findArtifacts(gapRoot, rule) })));
+  const groups = new Map<string, ArtifactStage>();
+  for (const { rule, files } of evidence) {
+    if (!files.length) continue;
+    const group = groups.get(rule.number) ?? {
+      number: rule.number,
+      name: stages.find((stage) => stage.number === rule.number)?.name ?? rule.name,
+      files: [],
+      deliveries: []
+    };
+    if (rule.delivery) group.deliveries.push({ title: rule.delivery, files });
+    else group.files.push(...files);
+    groups.set(rule.number, group);
+  }
+  return [...groups.values()];
+}
+
 export async function readTowerProgress(
   gapRoot: string,
   gap: { currentStage: number | null; stages: StageInput[]; gateBlockers: string[]; humanReason: string | null; gatePassed: boolean | null }
 ): Promise<TowerProgress> {
-  const evidence = await Promise.all(artifactRules.map(async (rule) => ({
-    number: rule.number,
-    name: gap.stages.find((stage) => stage.number === rule.number)?.name ?? rule.name,
-    files: await findArtifacts(gapRoot, rule)
-  })));
   return {
     laterActivity: latestActivity(gap.stages, gap.currentStage),
-    artifacts: evidence.filter((stage) => stage.files.length > 0),
+    artifacts: await readStageArtifacts(gapRoot, gap.stages),
     blockers: gap.gateBlockers,
     humanReason: gap.humanReason,
     gatePassed: gap.gatePassed,

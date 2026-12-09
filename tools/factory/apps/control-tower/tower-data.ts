@@ -31,7 +31,7 @@ export type GapAction =
   | { action: "request_plan_changes"; revision: string; requestedChanges: string }
   | { action: "submit_analysis_answers"; answers: Record<string, string> };
 
-export type PlanFilter = "all" | "pending" | "approved";
+export type GapFilter = "open" | "all" | "pending" | "approved";
 export type GapSection = "overview" | "plan" | "analysis" | "tasks";
 
 export function gapTitle(gap: GapCardData | GapDetailData): string {
@@ -50,26 +50,52 @@ export function getTowerStages(gap: Pick<GapCardData, "stages" | "progress">) {
   return gap.stages.map((stage) => {
     const officialStatus = stageProgress(stage.status);
     const tasks = gap.progress?.tasksByStage?.[stage.number];
-    const progress = officialStatus === "pending" && tasks?.active ? "inProgress" : officialStatus;
+    let progress = officialStatus;
+    let percent = null;
+    if (tasks && tasks.total > 0) {
+      if (tasks.completed === tasks.total) {
+        progress = "completed";
+        percent = 100;
+      } else {
+        if (officialStatus === "pending" && (tasks.active > 0 || tasks.completed > 0)) {
+          progress = "inProgress";
+        }
+        percent = Math.min(99, Math.round((100 * tasks.completed) / tasks.total));
+      }
+    }
     return {
       number: stage.number,
       name: stage.name,
       officialStatus,
       progress,
       tasks,
-      percent: tasks?.total ? Math.round((100 * tasks.completed) / tasks.total) : null
+      artifacts: gap.progress?.artifacts.find((entry) => entry.number === stage.number),
+      percent
     };
   });
 }
 
 const normalize = (value: string) => value.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 
-export function filterGaps(gaps: GapCardData[], query: string, filter: PlanFilter): GapCardData[] {
+function matchesGapFilter(gap: GapCardData, filter: GapFilter): boolean {
+  switch (filter) {
+    case "open": {
+      const status = normalize(gap.status?.trim() ?? "");
+      return !["encerrado", "encerrada", "closed"].includes(status) && stageProgress(status) !== "completed";
+    }
+    case "pending": return gap.planApproved === false;
+    case "approved": return gap.planApproved === true;
+    case "all": return true;
+  }
+}
+
+export function filterGaps(gaps: GapCardData[], query: string, filter: GapFilter): GapCardData[] {
   const pattern = normalize(query.trim());
   return gaps.filter((gap) => {
-    const matchesPlan = filter === "all" || gap.planApproved === (filter === "approved");
+    if (!matchesGapFilter(gap, filter)) return false;
+    if (!pattern) return true;
     const searchable = [gap.gapId, gapTitle(gap), gap.jiraEpic?.key].join(" ");
-    return matchesPlan && normalize(searchable).includes(pattern);
+    return normalize(searchable).includes(pattern);
   });
 }
 
@@ -105,9 +131,17 @@ export async function submitGapAction(host: WizardHost, gapId: string, input: Ga
 }
 
 export async function startGap(host: WizardHost): Promise<void> {
+  await sendTowerAction(host, "new_gap", "Não foi possível solicitar um novo GAP.");
+}
+
+export async function closeTower(host: WizardHost): Promise<void> {
+  await sendTowerAction(host, "close", "Não foi possível encerrar a Control Tower.");
+}
+
+async function sendTowerAction(host: WizardHost, action: "new_gap" | "close", error: string): Promise<void> {
   const result = await host.sendMessage({
     role: "user",
-    content: [{ type: "text", text: JSON.stringify({ type: "komatsu_control_tower_submission", action: "new_gap" }) }]
+    content: [{ type: "text", text: JSON.stringify({ type: "komatsu_control_tower_submission", action }) }]
   });
-  if (result.isError) throw new Error("Não foi possível solicitar um novo GAP.");
+  if (result.isError) throw new Error(error);
 }

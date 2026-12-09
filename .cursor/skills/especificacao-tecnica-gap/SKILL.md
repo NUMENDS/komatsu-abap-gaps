@@ -33,7 +33,10 @@ Não redigir a ET em Markdown solto. Preencher o layout de `template.html` e ger
 node .cursor/skills/especificacao-tecnica-gap/scripts/render.mjs --data <gap>/06_doc/et-data.json --out <gap>/06_doc
 ```
 
-9. Entregar o PDF. Se o estágio for Doc, `submit_gate` com evidência = caminho do PDF.
+9. Registrar o PDF confirmado na etapa 6 (Documentação), conforme
+   [Registro no GAP](../documentos-gap/registro-no-gap.md). Se o gate de
+   Documentação estiver pronto, siga o fluxo oficial descrito ali e salve
+   localmente o `gap.json` retornado antes de entregar.
 
 Sem Chrome/Edge o script grava o HTML e falha — não inventar PDF.
 

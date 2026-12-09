@@ -55,14 +55,17 @@ export function useWizardHost(options: {
   appInfo?: unknown;
   capabilities?: unknown;
   view?: "tower";
+  enabled?: boolean;
   onAppCreated: (host: WizardHost) => void;
 }): { app: WizardHost | null; error: Error | null } {
   const [app, setApp] = useState<WizardHost | null>(null);
   const [error, setError] = useState<Error | null>(null);
   const onAppCreated = useRef(options.onAppCreated);
   const view = options.view;
+  const enabled = options.enabled ?? true;
 
   useEffect(() => {
+    if (!enabled) return;
     const host = new WizardHost();
     onAppCreated.current(host);
     let lastInstance = "";
@@ -108,7 +111,7 @@ export function useWizardHost(options: {
       events.close();
       media.removeEventListener("change", onThemeChange);
     };
-  }, [view]);
+  }, [view, enabled]);
 
-  return { app, error };
+  return { app: enabled ? app : null, error };
 }

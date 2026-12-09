@@ -33,7 +33,18 @@ export function GapProgress({ progress, showBlockers = false, showActivity = tru
 
 export function StageArtifacts({ stage }: { stage: TowerProgress["artifacts"][number] }) {
   return <div className="ct-stage-artifacts">
-    <strong>Arquivos encontrados · {stage.name}</strong>
-    <ul>{stage.files.map((file) => <li key={file}><code>{file}</code></li>)}</ul>
+    {(stage.deliveries?.length ?? 0) > 0 && <>
+      <strong>Entregas documentais · {stage.name}</strong>
+      <ul className="ct-deliveries">
+        {stage.deliveries.map((delivery) => <li key={delivery.title}>
+          <span className="ct-delivery-check"><span aria-hidden="true">✓ </span>{delivery.title} · entrega concluída</span>
+          <ul>{delivery.files.map((file) => <li key={file}><code>{file}</code></li>)}</ul>
+        </li>)}
+      </ul>
+    </>}
+    {stage.files.length > 0 && <>
+      <strong>Outros arquivos encontrados · {stage.name}</strong>
+      <ul>{stage.files.map((file) => <li key={file}><code>{file}</code></li>)}</ul>
+    </>}
   </div>;
 }

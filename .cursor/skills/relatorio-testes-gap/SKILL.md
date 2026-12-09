@@ -34,7 +34,10 @@ Não redigir o relatório em Markdown solto. Preencher `template.html` via `scri
 node .cursor/skills/relatorio-testes-gap/scripts/render.mjs --data <gap>/05_testes/rt-data.json --out <gap>/05_testes
 ```
 
-10. Entregar `RT-<GAP-ID>.pdf`. No gate da factory, evidência = caminho do PDF.
+10. Registrar o PDF confirmado na etapa da pasta de saída (4 para ATC,
+    5 para Testes + bugs), conforme [Registro no GAP](../documentos-gap/registro-no-gap.md).
+    Quando o gate estiver pronto, inclua o PDF e as evidências de execução
+    verificadas. Salve localmente o `gap.json` retornado antes de entregar.
 
 ## Regras
 

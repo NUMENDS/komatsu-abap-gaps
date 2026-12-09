@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TaskAction } from "../../src/shared-gap-ui";
 import { useWizardHost } from "../../src/wizard-host";
 import { submitTaskAction } from "../../src/factory-api";
-import { listGaps, loadGap, startGap, submitGapAction } from "./tower-data";
+import { closeTower, listGaps, loadGap, startGap, submitGapAction } from "./tower-data";
 import type { GapAction, GapCardData, GapDetailData, GapSection } from "./tower-data";
 
 function message(error: unknown): string {
@@ -12,24 +12,27 @@ function message(error: unknown): string {
 export function useControlTower() {
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [gaps, setGaps] = useState<GapCardData[] | null>(null);
-  const [gapId, selectGap] = useState(() => new URLSearchParams(location.search).get("gap"));
+  const [{ gapId, section }, setNavigation] = useState<{ gapId: string | null; section: GapSection }>(() => ({
+    gapId: new URLSearchParams(location.search).get("gap"),
+    section: "overview"
+  }));
   const [detail, setDetail] = useState<GapDetailData | null>(null);
-  const [section, setSection] = useState<GapSection>("overview");
   const [refresh, setRefresh] = useState(0);
   const [problem, setProblem] = useState("");
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState(false);
   const inFlight = useRef(false);
   const refreshView = () => setRefresh((value) => value + 1);
   const { app } = useWizardHost({
     view: "tower",
+    enabled: !closed,
     onAppCreated(host) {
       setTheme(host.getHostContext().theme);
       host.onhostcontextchanged = (context) => setTheme(context.theme);
       host.onrefresh = (focusGap) => {
         if (focusGap) {
-          selectGap(focusGap);
-          setSection("overview");
+          setNavigation((current) => current.gapId === focusGap ? current : { gapId: focusGap, section: "overview" });
         }
         refreshView();
       };
@@ -59,10 +62,13 @@ export function useControlTower() {
   }, [app, gapId, refresh]);
 
   function navigate(id: string | null, next: GapSection = "overview") {
-    selectGap(id);
-    setSection(next);
+    setNavigation({ gapId: id, section: next });
     setFeedback("");
     setProblem("");
+  }
+
+  function setSection(next: GapSection) {
+    setNavigation((current) => ({ ...current, section: next }));
   }
 
   async function run(action: () => Promise<void>, success: string, reload = false): Promise<boolean> {
@@ -86,9 +92,14 @@ export function useControlTower() {
   }
 
   return {
-    gaps, gapId, detail: detail?.gapId === gapId ? detail : null, section, theme, problem, feedback, busy,
+    gaps, gapId, detail: detail?.gapId === gapId ? detail : null, section, theme, problem, feedback, busy, closed,
     connected: Boolean(app), navigate, setSection,
     reload: () => { setProblem(""); refreshView(); },
+    close: () => app && run(async () => {
+      await closeTower(app);
+      setClosed(true);
+      window.close();
+    }, ""),
     newGap: () => app && run(() => startGap(app), "Abertura do Factory Wizard solicitada no chat."),
     submit: (action: GapAction) => app && gapId
       ? run(() => submitGapAction(app, gapId, action), "Solicitação enviada ao agente.")

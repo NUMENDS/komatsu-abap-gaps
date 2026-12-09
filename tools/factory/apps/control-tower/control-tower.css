@@ -3,6 +3,7 @@
 .factory-header .ct-total { font-size: 13px; color: #c4ccd0; }
 .ct-total strong { display: block; color: #fff; font-size: 24px; line-height: 1.15; letter-spacing: -.04em; }
 .ct-toolbar { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px 16px; margin-bottom: 14px; }
+.ct-toolbar-actions { display: flex; align-items: center; gap: 9px; max-width: 100%; margin-inline-start: auto; }
 .ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; }
 .ct-filter, .ct-secondary, .ct-text-action { min-height: 36px; font-weight: 650; }
 .ct-filter { background: transparent; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; }
@@ -14,11 +15,13 @@
   border-radius: 7px;
   padding: 8px 10px;
 }
-.control-tower input[type="search"] { width: min(100%, 250px); }
+.control-tower input[type="search"] { width: 250px; min-width: 0; min-height: 36px; }
 .ct-secondary { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; background: var(--tile); }
 .ct-text-action { border: 0; background: transparent; padding: 4px 0; }
 .ct-text-action:hover { text-decoration: underline; }
-.control-tower .ct-refresh { color: #f5f6f1; }
+.control-tower .factory-button.ct-refresh { flex: 0 0 36px; width: 36px; padding: 0; }
+.ct-refresh span { font-size: 21px; line-height: 1; }
+.control-tower .ct-refresh:enabled:hover { border-color: var(--amber); color: var(--amber); }
 .ct-main-link span { color: var(--amber); }
 
 .ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 254px), 1fr)); gap: 11px; }
@@ -45,9 +48,11 @@
 .ct-attention { color: var(--amber); }
 .ct-attention ul, .ct-stage-artifacts ul { padding-inline-start: 18px; margin: 3px 0; }
 .ct-stage-artifacts { padding: 7px 9px; margin: 5px 0 10px; background: var(--paper); border-radius: 5px; overflow-wrap: anywhere; }
+.ct-stage-artifacts .ct-deliveries { list-style: none; padding-inline-start: 0; }
+.ct-deliveries > li + li { margin-top: 6px; }
+.ct-delivery-check { color: var(--green); font-weight: 650; }
 .ct-signal-label { font-weight: 650; }
 
-.ct-back { margin-bottom: 8px; }
 .ct-panel { padding: clamp(14px, 3vw, 24px); }
 .ct-panel h2 { margin: 8px 0 14px; font-size: clamp(20px, 3vw, 28px); letter-spacing: -.025em; line-height: 1.15; }
 .ct-panel h3 { margin-bottom: 8px; font-size: 15px; }
@@ -75,6 +80,7 @@
 .control-tower .ct-message { border-left: 3px solid var(--yellow); padding: 6px 10px; margin-bottom: 12px; background: var(--tile); }
 
 @media (max-width: 450px) {
+  .ct-toolbar-actions:has(input[type="search"]) { width: 100%; }
   .control-tower input[type="search"] { width: 100%; }
   .ct-total strong { display: inline; font-size: inherit; }
 }

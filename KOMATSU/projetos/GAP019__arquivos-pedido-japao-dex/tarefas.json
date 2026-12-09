@@ -1,0 +1,853 @@
+{
+  "schema_version": 2,
+  "gap_id": "GAP019",
+  "plan": {
+    "source": "01_analise/DEVELOPMENT_PLAN.md",
+    "tasks_created_at": "2026-12-09T20:27:48.510Z"
+  },
+  "context": {
+    "sap_system": "KOMATSU_DEV_110",
+    "transport_request": "DS4K900784",
+    "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+    "notes": [
+      "Mandante 100. A transação ZMMJAPANORDER está na task DS4K900785, filha da DS4K900784.",
+      "Nomes no SAP em inglês: ZMMR_JAPAN_ORDER, ZMMJAPANORDER, ZMMM_JAPAN_ORDER e as tabelas ZMMT_*. A tabela do plano ainda cita os nomes antigos em português.",
+      "SM30 das sete tabelas de parâmetro é exceção a ZCL_XX_CONSTANTES. ZMMT_SEQ_PED não tem SM30.",
+      "A massa da seção 2.4 trava só os CT-01 a CT-33. Não trava a criação dos objetos.",
+      "Tier 3: a seção 5.1 pede SAP GUI, sem Fiori e sem BTP."
+    ]
+  },
+  "updated_at": "2026-12-09T21:36:25.492Z",
+  "stages": {
+    "0": [
+      {
+        "id": "0.1",
+        "title": "Abrir o GAP no intake",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "gap.json, kickoff em 2026-12-04"
+      }
+    ],
+    "1": [
+      {
+        "id": "1.1",
+        "title": "Ler a especificação funcional e extrair regras",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "00_spec/EF_GAP-019_v1.docx e 01_analise/DEVELOPMENT_PLAN.md"
+      },
+      {
+        "id": "1.2",
+        "title": "Registrar perguntas de análise",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/perguntas.md"
+      },
+      {
+        "id": "1.3",
+        "title": "Registrar respostas do usuário",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/respostas.md"
+      },
+      {
+        "id": "1.4",
+        "title": "Conferir pacote, views C1 e a request DS4K900784",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "Pacote ZPKG_T3_MM_PURCHASE_ORDER em KOMATSU_DEV_110, mandante 100"
+      },
+      {
+        "id": "1.5",
+        "title": "Elaborar plano de desenvolvimento e estimativa",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "01_analise/DEVELOPMENT_PLAN.md e estimativa.json"
+      },
+      {
+        "id": "1.6",
+        "title": "Aprovação explícita do plano",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "jira-reference.json plan.approved"
+      },
+      {
+        "id": "1.7",
+        "title": "Sincronizar User Stories do épico KS-7",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "KS-283 e KS-284"
+      },
+      {
+        "id": "1.8",
+        "title": "Passar o gate hard do estágio 1 no factory_orchestrator",
+        "status": "aguardando_confirmacao",
+        "execution": "auto",
+        "detail": "Gate hard do estágio 1 passou. current_stage=2. CT-01 a CT-33 ficam adiados até a massa da seção 2.4.",
+        "evidence": "gap.json: stages.1.gate.passed=true, current_stage=2, status=pronto_dev. Evidência: plano aprovado, respostas.md, jira KS-7/KS-283/KS-284, objetos ativos no mandante 100.",
+        "dependsOn": [
+          "1.7"
+        ],
+        "guide": {
+          "goal": "Registrar as evidências do estágio 1 e passar o gate hard. A massa da seção 2.4 não bloqueia este gate.",
+          "steps": [
+            "Consultar o estado do GAP019 no factory_orchestrator.",
+            "Informar como evidência o plano aprovado, as respostas, o jira-reference.json e os objetos já ativos.",
+            "Executar o gate do estágio 1 e conferir o gap.json."
+          ],
+          "objects": [],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md",
+            "01_analise/respostas.md",
+            "jira-reference.json"
+          ],
+          "constraints": [
+            "Não forçar o gate se houver bloqueio de objeto. A massa CT-01 a CT-33 não é bloqueio deste gate."
+          ],
+          "acceptance": [
+            "gap.json com stages.1.gate.passed = true.",
+            "current_stage = 2."
+          ],
+          "tools": [
+            "factory_orchestrator"
+          ]
+        },
+        "development_requested_at": "2026-12-09T20:38:48.834Z"
+      }
+    ],
+    "2": [
+      {
+        "id": "2.1",
+        "title": "Criar as oito tabelas do GAP",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "Oito tabelas ativas no mandante 100, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900784.",
+        "guide": {
+          "goal": "Tabelas de parâmetro e a tabela de sequência, com campos em inglês e elemento de dados standard onde existe.",
+          "steps": [
+            "Conferir no SAP as oito tabelas e os campos.",
+            "Não criar elemento de dados novo. Campo standard usa o elemento standard.",
+            "ZMMT_SEQ_PED fica com entrega restrita. As outras sete aceitam manutenção."
+          ],
+          "objects": [
+            {
+              "type": "TABL",
+              "name": "ZMMT_FORN_ELEG",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "supplier LIFNR, order_relevant e forecast_relevant XFELD."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_TIPO_PED",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "order_type BSART."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_TIPO_ACOR",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "agreement_type BSART."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_TIPO_LIB",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "release_type ABART."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_ORG_CENTRO",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "purchasing_organization EKORG e plant WERKS_D."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_DEPARA_UM",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "order_unit BSTME e file_unit CHAR 4."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_COD_FIXO",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "code CHAR 20 e value CHAR 40. Chaves da EF, sem traduzir."
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_SEQ_PED",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "purchase_order EBELN, sequence_date DATUM, sequence_number NUMC 3. Sem SM30."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seção 6"
+          ],
+          "constraints": [
+            "Não gerar SM30 de ZMMT_SEQ_PED.",
+            "Não traduzir as chaves de ZMMT_COD_FIXO."
+          ],
+          "acceptance": [
+            "As oito tabelas existem e estão ativas na request DS4K900784."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_execute_sql_query"
+          ]
+        },
+        "confirmed_at": "2026-12-09T20:45:44.782Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.2",
+        "title": "Gerar a SM30 das sete tabelas de parâmetro",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "Usuário confirmou as SM30 em 2026-12-09. Grupo de função ZMMG_JAPAN_ORDER.",
+        "dependsOn": [
+          "2.1"
+        ]
+      },
+      {
+        "id": "2.3",
+        "title": "Criar a classe de mensagens ZMMM_JAPAN_ORDER",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "Mensagens 001 a 011 gravadas em inglês e português.",
+        "dependsOn": [
+          "2.1"
+        ],
+        "guide": {
+          "goal": "Classe ZMMM_JAPAN_ORDER com as mensagens 001 a 011 da seção 7.1, inglês original e português traduzido.",
+          "steps": [
+            "Ler a classe e conferir 001 a 011 nos dois idiomas.",
+            "A 011 em português cabe em 73 caracteres: Sequência do pedido &1 passou de 999 hoje. Arquivo não gravado."
+          ],
+          "objects": [
+            {
+              "type": "MSAG",
+              "name": "ZMMM_JAPAN_ORDER",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Mensagens 001 a 011."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seção Mensagens"
+          ],
+          "constraints": [
+            "Não alterar o texto funcional das mensagens."
+          ],
+          "acceptance": [
+            "001 a 011 existem em EN e PT."
+          ],
+          "tools": [
+            "adt_read_source"
+          ]
+        },
+        "confirmed_at": "2026-12-09T20:48:02.576Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.4",
+        "title": "Criar o programa ZMMR_JAPAN_ORDER com includes e constantes",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "Programa ativo com ZMMR_JAPAN_ORDER_TOP e ZMMR_JAPAN_ORDER_CLS na DS4K900784.",
+        "dependsOn": [
+          "2.1",
+          "2.3"
+        ],
+        "guide": {
+          "goal": "Programa de tela e job que grava ORDERS.1 a ORDERS.9 e o forecast, com literais de layout em constantes.",
+          "steps": [
+            "Ler ZMMR_JAPAN_ORDER, o include TOP e o include CLS.",
+            "O TOP tem tela, tipos globais e constantes. O CLS tem as classes locais e o teste ltcl_format.",
+            "Conferir RN-01 a RN-12: CDS released, pastas, ISO-8859-1, LF, sequência 001 a 999 gravada só depois da escrita, ORDERS.7 e ORDERS.8 vazios.",
+            "O job ignora os dois checkboxes e usa ZMMT_ORG_CENTRO. A tela usa autorização M_BEST_EKO e M_BEST_WRK."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_JAPAN_ORDER",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Japan purchase order files. MESSAGE-ID ZMMM_JAPAN_ORDER."
+            },
+            {
+              "type": "INCL",
+              "name": "ZMMR_JAPAN_ORDER_TOP",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Tela, globais e constantes."
+            },
+            {
+              "type": "INCL",
+              "name": "ZMMR_JAPAN_ORDER_CLS",
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
+              "description": "Classes locais e teste do formatador."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seções 6 e 7"
+          ],
+          "constraints": [
+            "Não trocar a lógica ao revisar. Não ativar include sozinho.",
+            "Chaves de ZMMT_COD_FIXO permanecem os códigos da EF.",
+            "CALL C_DIR_CREATE e MESSAGE-ID do REPORT continuam literais."
+          ],
+          "acceptance": [
+            "Os três objetos estão ativos.",
+            "A tela tem pedido, fornecedor, centro e os dois checkboxes marcados."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_check_syntax"
+          ]
+        },
+        "confirmed_at": "2026-12-09T20:48:12.867Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.5",
+        "title": "Testes unitários do formatador",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "Cinco testes de LTCL_FORMAT passaram em adt_run_tests de ZMMR_JAPAN_ORDER.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Cobrir corte de coluna, quantidade de 15 dígitos, decimal, condição de pagamento e alinhamento.",
+          "steps": [
+            "Rodar adt_run_tests no programa ZMMR_JAPAN_ORDER.",
+            "Os métodos são DECIMAL_QUANTITY_IS_DETECTED, QUANTITY_IS_FIFTEEN_DIGITS, TERMS_ARE_RIGHT_ALIGNED, TERMS_OVER_THREE_CHARACTERS e TEXT_IS_CUT_AT_THE_COLUMN_END."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_JAPAN_ORDER",
+              "action": "read",
+              "description": "Classe local LTCL_FORMAT no include CLS."
+            }
+          ],
+          "references": [],
+          "constraints": [
+            "Não reescrever o teste para usar constante se isso mudar o valor esperado do layout."
+          ],
+          "acceptance": [
+            "Os cinco testes passam sem alerta."
+          ],
+          "tools": [
+            "adt_run_tests"
+          ]
+        },
+        "confirmed_at": "2026-12-09T20:48:41.128Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.6",
+        "title": "Criar a transação ZMMJAPANORDER",
+        "status": "concluido",
+        "execution": "manual",
+        "evidence": "TSTC: report ZMMR_JAPAN_ORDER, dynpro 1000. Objeto TRAN na task DS4K900785.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "verification": [
+          "TSTC tem ZMMJAPANORDER apontando para ZMMR_JAPAN_ORDER.",
+          "E071 da task DS4K900785 contém o objeto TRAN."
+        ]
+      },
+      {
+        "id": "2.7",
+        "title": "Traduzir descrições das tabelas para português",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "Falta a ZMMT_SEQ_PED. DD02T mandante 100 sem DDLANGUAGE P nessa tabela. DD03T de SEQUENCE_NUMBER só tem E=Sequence. As outras sete tabelas têm DD02T P. DD03T P: CODE=Código, VALUE=Valor, FILE_UNIT=Arquivo.",
+        "evidence": "Mandante 100. DD02T P nas oito tabelas. ZMMT_SEQ_PED = Sequencia de Ordem de Compra diária. DD03T P: FILE_UNIT=Arquivo, CODE=Código, VALUE=Valor, SEQUENCE_NUMBER=Sequencia.",
+        "dependsOn": [
+          "2.1"
+        ],
+        "verification": [
+          "DD02T das oito tabelas tem DDLANGUAGE P.",
+          "Os campos sem elemento standard têm texto curto em português."
+        ],
+        "validation_requested_at": "2026-12-09T21:00:46.290Z",
+        "confirmed_at": "2026-12-09T21:01:09.643Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      }
+    ],
+    "3": [
+      {
+        "id": "3.1",
+        "title": "Auditar requisitos da especificação contra o código",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Auditoria regravada depois do ajuste: sem referência Leroy. Mensagens 002-010 e 011 conferem com o código; código não foi alterado. Texto da 001 e redação da 011 seguem como F1 Baixo.",
+        "evidence": "03_review/AUDITORIA.md. Conforme com ressalvas. T100 PT 002-010 e 011 no número do código. 001 com outro texto; 000 órfã. Código não mudou. F2 médio permanece.",
+        "dependsOn": [
+          "2.4",
+          "2.6"
+        ],
+        "guide": {
+          "goal": "Conferir requisito por requisito da EF contra os objetos ativos e gravar a auditoria.",
+          "steps": [
+            "Seguir a skill auditoria-desenvolvimento para o GAP019.",
+            "Cruzar RN-01 a RN-12, a tela, as mensagens 001 a 011 e os nove arquivos.",
+            "Gravar 03_review/AUDITORIA.md com requisito, objeto e evidência."
+          ],
+          "objects": [],
+          "references": [
+            "00_spec/EF_GAP-019_v1.docx",
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [
+            "Não alterar código nesta tarefa. Lacuna vira pendência da auditoria."
+          ],
+          "acceptance": [
+            "03_review/AUDITORIA.md lista os requisitos e as lacunas."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_list_package_objects",
+            "adt_execute_sql_query"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:03:03.743Z",
+        "adjustment_requested_at": "2026-12-09T21:22:24.268Z",
+        "adjustment_note": "Desconsiderar a referencia da Leroy. Mensagens foram modificadas para bater com o numero correto. Solicitar correção caso necessário de código.",
+        "confirmed_at": "2026-12-09T21:29:14.183Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "3.2",
+        "title": "Validar nomenclatura do workbook",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "03_review/NOMENCLATURA.md. Objetos ativos ZMMR_JAPAN_ORDER, ZMMJAPANORDER, ZMMM_JAPAN_ORDER, ZMMG_JAPAN_ORDER e ZMMT_* na máscara do workbook. Sem elemento de dados novo. Nomes antigos do plano ficam como desvio justificado.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Confirmar que os objetos ativos seguem o workbook. Não foi criado elemento de dados novo.",
+          "steps": [
+            "Listar os objetos do pacote usados pelo GAP.",
+            "Conferir os nomes em inglês contra o workbook e registrar desvio, se houver, em 03_review/."
+          ],
+          "objects": [],
+          "references": [
+            "KOMATSU/_workbook/workbook-komatsu.md"
+          ],
+          "constraints": [
+            "Os nomes antigos do plano (ZMMR_PEDIDO_JAPAO, ZMMPEDJAPAO, ZMMM_PED_JAPAO) não são os objetos ativos."
+          ],
+          "acceptance": [
+            "Lista dos objetos criados, com o nome ativo e o desvio justificado."
+          ],
+          "tools": [
+            "adt_list_package_objects"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:11:37.451Z",
+        "confirmed_at": "2026-12-09T21:15:30.265Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "3.3",
+        "title": "Documentar a exceção de Clean Core da tela GUI",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "03_review/EXCECAO_CLEAN_CORE.md. Seção 5.1 pede SAP GUI, sem Fiori e sem BTP. Leitura do pedido e do acordo nas CDS I_*API01.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Registrar por que o GAP ficou em programa GUI com include, sem RAP e sem Fiori.",
+          "steps": [
+            "Escrever em 03_review/ a exceção: a seção 5.1 pede SAP GUI e declara que não há app Fiori nem BTP.",
+            "Registrar que a leitura transacional usa CDS C1 released."
+          ],
+          "objects": [],
+          "references": [
+            "00_spec/EF_GAP-019_v1.docx seção 5.1"
+          ],
+          "constraints": [],
+          "acceptance": [
+            "A exceção está escrita com a fonte na especificação."
+          ],
+          "tools": []
+        },
+        "development_requested_at": "2026-12-09T21:25:45.402Z",
+        "confirmed_at": "2026-12-09T21:29:10.062Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "4": [
+      {
+        "id": "4.1",
+        "title": "Rodar ATC nos objetos do GAP",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "04_atc/ATC.md. Worklist 002248379B461FE1BD83055831C4D04C. P1 0, P2 0, P3 0, P4 0 no programa, includes, FUGR e oito tabelas.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Executar o ATC no programa, nos includes, nas tabelas e na classe de mensagem.",
+          "steps": [
+            "Rodar adt_run_atc em ZMMR_JAPAN_ORDER e nos objetos do pacote deste GAP.",
+            "Gravar o resultado em 04_atc/."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_JAPAN_ORDER",
+              "action": "read",
+              "description": "Programa principal. A ativação gera os includes."
+            }
+          ],
+          "references": [],
+          "constraints": [
+            "Não corrigir achado nesta tarefa."
+          ],
+          "acceptance": [
+            "04_atc/ contém a lista de achados, ou a evidência de que não houve achado."
+          ],
+          "tools": [
+            "adt_run_atc",
+            "adt_read_atc_results"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:30:33.626Z",
+        "confirmed_at": "2026-12-09T21:31:25.276Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "4.2",
+        "title": "Corrigir ou justificar os achados do ATC",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "04_atc/JUSTIFICATIVA.md. A execução 4.1 não teve P1 nem P2. Nenhum objeto foi alterado.",
+        "dependsOn": [
+          "4.1"
+        ],
+        "guide": {
+          "goal": "Zerar erro e aviso do ATC, ou justificar o que a especificação obriga a manter.",
+          "steps": [
+            "Ler o resultado da tarefa 4.1.",
+            "Corrigir o que não muda a regra de negócio.",
+            "Justificar em 04_atc/ o achado que a EF exige manter."
+          ],
+          "objects": [],
+          "references": [
+            "04_atc/"
+          ],
+          "constraints": [
+            "Não refatorar além do achado."
+          ],
+          "acceptance": [
+            "Não resta erro ou aviso sem justificativa registrada."
+          ],
+          "tools": [
+            "adt_run_atc",
+            "adt_save_source",
+            "adt_activate"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:31:27.891Z",
+        "confirmed_at": "2026-12-09T21:31:50.793Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "5": [
+      {
+        "id": "5.1",
+        "title": "Cadastrar o conteúdo inicial das SM30 e as pastas",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "Conteúdo da seção 4.3. PASTA_PEDIDO e PASTA_FORECAST ficam com o caminho real. HORA_JOB fica vazio: o horário é a variante.",
+        "dependsOn": [
+          "2.2"
+        ],
+        "verification": [
+          "ZMMT_FORN_ELEG tem 944301 com as duas marcas.",
+          "ZMMT_TIPO_PED tem ZIMP. ZMMT_TIPO_ACOR tem LPA. ZMMT_TIPO_LIB tem 1.",
+          "ZMMT_DEPARA_UM tem PCE para 112U.",
+          "ZMMT_COD_FIXO tem as chaves da seção 4.3, com PASTA_PEDIDO e PASTA_FORECAST preenchidas.",
+          "ZMMT_ORG_CENTRO só entra quando houver par de organização e centro para o job."
+        ]
+      },
+      {
+        "id": "5.2",
+        "title": "Criar a massa da seção 2.4",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "Tipo ZIMP, fornecedor 944301 e endereços. A EF marca os três como ausentes no sistema de referência.",
+        "verification": [
+          "T161 tem o tipo ZIMP.",
+          "LFA1 do mandante 100 tem o fornecedor 000944301.",
+          "Empresa e centro usados no teste têm endereço com nome, rua, cidade e país."
+        ]
+      },
+      {
+        "id": "5.3",
+        "title": "Executar ABAP Unit",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "05_testes/ABAP_UNIT.md. LTCL_FORMAT 5/5 no ZMMR_JAPAN_ORDER, mandante 100, sem alerta.",
+        "dependsOn": [
+          "4.2",
+          "2.5"
+        ],
+        "guide": {
+          "goal": "Reexecutar os testes do formatador depois do ATC.",
+          "steps": [
+            "Rodar adt_run_tests no programa ZMMR_JAPAN_ORDER.",
+            "Gravar o resultado em 05_testes/."
+          ],
+          "objects": [
+            {
+              "type": "PROG",
+              "name": "ZMMR_JAPAN_ORDER",
+              "action": "read",
+              "description": "LTCL_FORMAT."
+            }
+          ],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Os cinco testes de LTCL_FORMAT passam."
+          ],
+          "tools": [
+            "adt_run_tests"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:32:01.313Z",
+        "confirmed_at": "2026-12-09T21:33:11.696Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "5.4",
+        "title": "Executar os cenários CT-01 a CT-33",
+        "status": "pendente",
+        "execution": "manual",
+        "dependsOn": [
+          "5.1",
+          "5.2",
+          "2.6"
+        ],
+        "verification": [
+          "Cada CT-01 a CT-33 da seção 8 da EF tem resultado registrado em 05_testes/.",
+          "A execução da tela usa ZMMJAPANORDER. O job usa variante, sem validar HORA_JOB no programa."
+        ]
+      },
+      {
+        "id": "5.5",
+        "title": "Registrar e corrigir bugs encontrados",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "5.4"
+        ],
+        "guide": {
+          "goal": "Corrigir bug apontado no teste funcional sem mudar regra que a EF não pediu.",
+          "steps": [
+            "Ler os bugs em 05_testes/bugs/.",
+            "Corrigir só o que o cenário reprovou.",
+            "Repetir o teste unitário do formatador."
+          ],
+          "objects": [],
+          "references": [
+            "05_testes/"
+          ],
+          "constraints": [
+            "Não aproveitar o bug para reescrever o programa."
+          ],
+          "acceptance": [
+            "Bug corrigido tem evidência, ou não há bug aberto."
+          ],
+          "tools": [
+            "adt_save_source",
+            "adt_activate",
+            "adt_run_tests"
+          ]
+        }
+      }
+    ],
+    "6": [
+      {
+        "id": "6.1",
+        "title": "Gerar a Especificação Técnica",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "PDF em 06_doc/ET-GAP019.pdf. O orquestrador ainda está no estágio 2, então o gate de Documentação não foi submetido.",
+        "evidence": "06_doc/ET-GAP019.pdf gerado. Nomes ativos. Orquestrador permanece no estágio 2.",
+        "dependsOn": [
+          "3.1",
+          "5.3"
+        ],
+        "guide": {
+          "goal": "Gerar a ET do GAP no layout Numen/Komatsu, com trecho de código que comprova a spec.",
+          "steps": [
+            "Seguir a skill especificacao-tecnica-gap.",
+            "Usar os nomes ativos: ZMMR_JAPAN_ORDER, ZMMJAPANORDER, ZMMM_JAPAN_ORDER e as tabelas ZMMT_*.",
+            "Gravar o PDF em 06_doc/."
+          ],
+          "objects": [],
+          "references": [
+            "00_spec/EF_GAP-019_v1.docx",
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [
+            "Não documentar os nomes antigos do plano como se fossem os objetos."
+          ],
+          "acceptance": [
+            "06_doc/ contém a ET em PDF."
+          ],
+          "tools": [
+            "adt_read_source"
+          ]
+        },
+        "development_requested_at": "2026-12-09T21:33:37.361Z",
+        "confirmed_at": "2026-12-09T21:36:25.492Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "6.2",
+        "title": "Gerar o Relatório de Testes",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "4.2",
+          "5.3",
+          "5.4"
+        ],
+        "guide": {
+          "goal": "Gerar o relatório de testes com a evidência de ABAP Unit, ATC e dos CT executados.",
+          "steps": [
+            "Seguir a skill relatorio-testes-gap.",
+            "Incluir o resultado dos cinco testes e do ATC.",
+            "Gravar o PDF em 06_doc/."
+          ],
+          "objects": [],
+          "references": [
+            "04_atc/",
+            "05_testes/"
+          ],
+          "constraints": [
+            "Não marcar cenário CT como executado sem evidência da tarefa 5.4."
+          ],
+          "acceptance": [
+            "06_doc/ contém o relatório de testes em PDF."
+          ],
+          "tools": [
+            "adt_run_tests",
+            "adt_read_atc_results"
+          ]
+        }
+      },
+      {
+        "id": "6.3",
+        "title": "Avaliar critério de cutover",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "6.1"
+        ],
+        "guide": {
+          "goal": "Decidir se o GAP tem atividade de transporte para produção que exija plano de cutover.",
+          "steps": [
+            "Ler a skill cutover-gap.",
+            "Se não houver atividade de cutover além da request DS4K900784, não gerar PDF, HTML nem JSON de cutover.",
+            "Registrar a decisão em 06_doc/."
+          ],
+          "objects": [],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [
+            "Sem atividade de cutover, não gerar documento de cutover."
+          ],
+          "acceptance": [
+            "06_doc/ registra a decisão, com ou sem o plano."
+          ],
+          "tools": []
+        }
+      }
+    ],
+    "7": [
+      {
+        "id": "7.1",
+        "title": "Sincronizar o Jira com a implementação final",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "6.1",
+          "6.2"
+        ],
+        "guide": {
+          "goal": "Atualizar KS-283 e KS-284 com o que foi construído, sem criar história duplicada.",
+          "steps": [
+            "Seguir a skill jira-story-sync.",
+            "Épico KS-7. Histórias existentes KS-283 e KS-284.",
+            "Não alterar status nem responsável."
+          ],
+          "objects": [],
+          "references": [
+            "jira-reference.json",
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [
+            "Não criar história para requisito que não está no plano aprovado."
+          ],
+          "acceptance": [
+            "jira-reference.json atualizado e sem história duplicada."
+          ],
+          "tools": []
+        }
+      },
+      {
+        "id": "7.2",
+        "title": "Passar o gate de encerramento",
+        "status": "pendente",
+        "execution": "auto",
+        "dependsOn": [
+          "7.1",
+          "6.3",
+          "5.4"
+        ],
+        "guide": {
+          "goal": "Encerrar o GAP no factory_orchestrator depois da documentação e dos testes funcionais.",
+          "steps": [
+            "Consultar o estado do GAP019.",
+            "Informar ET, relatório de testes, ATC e CT-01 a CT-33.",
+            "Executar o gate de encerramento."
+          ],
+          "objects": [],
+          "references": [
+            "06_doc/",
+            "gap.json"
+          ],
+          "constraints": [
+            "Não forçar o gate com CT pendente."
+          ],
+          "acceptance": [
+            "gap.json com o estágio de encerramento aprovado."
+          ],
+          "tools": [
+            "factory_orchestrator"
+          ]
+        }
+      }
+    ]
+  }
+}

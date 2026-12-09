@@ -45,7 +45,10 @@ ou, se o gate passou:
 4. Gerar a ET (skill filha).
 5. Gerar o Relatório de Testes (skill filha). Se Unit/ATC ainda não rodaram neste chat, executar as tools da skill de testes **antes** do PDF.
 6. Se o gate de cutover passou: gerar o Plano de Cutover (skill filha). Se falhou: pular o passo 6 por completo.
-7. Listar os PDFs gerados e a ressalva de cutover.
+7. Conferir no `gap.json` local o registro de cada PDF gerado, conforme
+   [Registro no GAP](registro-no-gap.md). Informe quais etapas oficiais
+   avançaram e quais continuam pendentes.
+8. Listar os PDFs gerados e a ressalva de cutover.
 
 Falha em ET ou testes: parar, não seguir para o próximo, não fingir PDF.
 

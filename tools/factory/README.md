@@ -15,8 +15,11 @@ gravação no Jira, no SAP e nas tarefas seguem AGENTS.md.
 A etapa oficial vem de current_stage em gap.json e tem o status do seu gate.
 A Control Tower também mostra atividade registrada em etapas posteriores, com
 base no status dessas etapas e em tarefas.json. Arquivos de código e entregáveis
-identificados nas pastas das etapas aparecem como evidência local. A presença
-de arquivos não conclui tarefas, aprova gates ou avança o orquestrador.
+identificados nas pastas das etapas aparecem como evidência local. Relatórios
+RT aparecem como entregas documentais em Testes + bugs (ou ATC quando
+salvos em 04_atc), a ET em Documentação e o plano CO em Encerramento. O
+check se refere ao documento encontrado. Os estados de tarefas, gates e
+etapas oficiais seguem os registros do orquestrador.
 
 As duas aplicações compartilham o cabeçalho, os painéis, o acesso às ações
 de tarefas, o checklist de etapas e a prévia Markdown. Cada pasta em apps

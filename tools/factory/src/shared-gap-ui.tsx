@@ -79,6 +79,11 @@ export function stageProgressLabel(progress: StageProgress): string {
   return "Pendente";
 }
 
+export function stageWorkLabel(progress: StageProgress, officialProgress: StageProgress): string {
+  if (progress === "completed" && officialProgress !== "completed") return "Tarefas concluídas";
+  return stageProgressLabel(progress);
+}
+
 export function progressColor(progress: StageProgress, colors: ThemeColors): string {
   if (progress === "completed") return colors.success;
   if (progress === "inProgress" || progress === "validating") return colors.accent;
