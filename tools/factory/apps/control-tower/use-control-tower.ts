@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { TaskAction } from "../../src/shared-gap-ui";
 import { useWizardHost } from "../../src/wizard-host";
 import { submitTaskAction } from "../../src/factory-api";
-import { closeTower, listGaps, loadGap, startGap, submitGapAction } from "./tower-data";
+import { closeTower, listGaps, listPendingChanges, loadGap, requestCommit, startGap, submitGapAction } from "./tower-data";
+import type { CommitScope } from "./tower-commit";
 import type { GapAction, GapCardData, GapDetailData, GapSection } from "./tower-data";
 
 function message(error: unknown): string {
@@ -101,6 +102,10 @@ export function useControlTower() {
       window.close();
     }, ""),
     newGap: () => app && run(() => startGap(app), "Abertura do Factory Wizard solicitada no chat."),
+    pendingChanges: () => app ? listPendingChanges(app) : Promise.reject(new Error("Control Tower desconectada.")),
+    commit: (scope: CommitScope, gapIds: string[]) => app
+      ? run(() => requestCommit(app, scope, gapIds), "Commit solicitado ao agente pela skill /adeus.")
+      : Promise.resolve(false),
     submit: (action: GapAction) => app && gapId
       ? run(() => submitGapAction(app, gapId, action), "Solicitação enviada ao agente.")
       : Promise.resolve(false),

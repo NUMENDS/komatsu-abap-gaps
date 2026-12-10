@@ -51,6 +51,16 @@ node .cursor/skills/adeus/scripts/export_transcripts.mjs --print-config
 Para levar a skill a outro projeto: copiar a pasta `adeus/` inteira e ajustar o
 `config.json` (ou criar o `.cursor/adeus.json` no repositório de destino).
 
+## Escopo
+
+- **Global** (padrão, `/adeus` sem item): exporta as transcrições de todos os
+  itens mapeados e commita tudo que mudou no repositório.
+- **Por item** (`/adeus GAP020 GAP019`, ou a ação de commit da Control Tower com
+  `scope: "gaps"`): exporta só as transcrições dos itens pedidos e commita só
+  as pastas deles. Skills, rules, commands e outros itens ficam fora do commit.
+
+As diferenças do escopo por item estão marcadas em cada passo.
+
 ## 1. Mapeamento chat → item
 
 O arquivo `mappingFile` fica na raiz, fora do versionamento (`.gitignore`), e é
@@ -98,6 +108,9 @@ O script:
 - Sobrescreve o arquivo do dia: rodar `/adeus` de novo no mesmo dia é seguro.
 - Termina com a lista de itens exportados e a mensagem de commit sugerida.
 
+Por item: acrescentar `--items GAP020,GAP019`. Só esses itens são exportados e
+o `{ids}` do commit sugerido passa a ser a lista pedida.
+
 Opções: `--date AAAA-MM-DD` (outro dia), `--dry-run` (só lista),
 `--transcripts <pasta>` (pasta `agent-transcripts` específica),
 `--repo <raiz>`, `--config <arquivo>`, `--print-config`.
@@ -125,6 +138,19 @@ git commit -m "<mensagem>"
   item com o resumo do que mudou (estágio, artefatos, transcrição).
 - Nada para commitar: pular para o push (pode haver commit local pendente).
 
+Por item, trocar o `git add -A` por:
+
+```bash
+git diff --cached --name-only
+git add -A -- <pasta do item 1> <pasta do item 2>
+git diff --cached --name-only
+```
+
+- Se já houver arquivo no stage fora das pastas pedidas antes do `git add`,
+  parar e avisar: o commit levaria arquivos que o usuário não escolheu.
+- Depois do `git add`, conferir que o stage só tem arquivos das pastas pedidas.
+- O resto do repositório continua alterado e sem commit.
+
 ## 4. Push
 
 ```bash
@@ -132,6 +158,8 @@ git pull --rebase <git.remote> <branch>
 git push <git.remote> <branch>
 ```
 
+- Por item, usar `git pull --rebase --autostash` para preservar as
+  alterações que ficaram fora do commit.
 - Sem remoto configurado: avisar e encerrar depois do commit.
 - Conflito no rebase: parar, mostrar os arquivos em conflito e perguntar ao
   usuário. Não usar `--force`.

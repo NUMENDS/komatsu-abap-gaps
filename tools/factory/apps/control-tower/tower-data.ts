@@ -3,6 +3,7 @@ import { stageProgress } from "../../src/shared-gap-ui";
 import { callFactoryTool } from "../../src/factory-api";
 import type { WizardHost } from "../../src/wizard-host";
 import type { TowerProgress } from "./tower-progress";
+import type { CommitScope, PendingChanges } from "./tower-commit";
 
 export type GapCardData = {
   gapId: string;
@@ -128,6 +129,16 @@ export async function loadGap(host: WizardHost, gapId: string): Promise<GapDetai
 
 export async function submitGapAction(host: WizardHost, gapId: string, input: GapAction): Promise<void> {
   await call(host, "submit_control_tower_action", { gapId, ...input });
+}
+
+export async function listPendingChanges(host: WizardHost): Promise<PendingChanges> {
+  const data = await call(host, "list_control_tower_changes") as PendingChanges | undefined;
+  if (!data || !Array.isArray(data.gaps) || !Array.isArray(data.others)) throw new Error("Não foi possível ler as alterações do repositório.");
+  return data;
+}
+
+export async function requestCommit(host: WizardHost, scope: CommitScope, gapIds: string[]): Promise<void> {
+  await call(host, "request_control_tower_commit", scope === "gaps" ? { scope, gapIds } : { scope });
 }
 
 export async function startGap(host: WizardHost): Promise<void> {

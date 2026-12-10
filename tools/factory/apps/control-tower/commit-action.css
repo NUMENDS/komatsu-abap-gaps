@@ -1,0 +1,14 @@
+.ct-commit-dialog { width: min(520px, calc(100vw - 32px)); padding: 20px; color: var(--ink); background: var(--tile); border: 1px solid var(--line); border-radius: 11px; }
+.ct-commit-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.ct-commit-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.ct-commit-dialog h2 { font-size: 20px; letter-spacing: -.02em; }
+.ct-commit-list { display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; margin-inline: 0; padding: 0; border: 0; }
+.ct-commit-list legend { margin-bottom: 6px; font-weight: 650; }
+.ct-commit-option { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; background: var(--paper); border: 1px solid transparent; border-radius: 7px; cursor: pointer; }
+.ct-commit-option:has(input:checked) { border-color: var(--amber); background: var(--amber-bg); }
+.ct-commit-option input { margin-top: 3px; accent-color: var(--yellow); }
+.ct-commit-option span { display: grid; gap: 1px; min-width: 0; }
+.ct-commit-option code { font-size: 11px; font-weight: 700; color: var(--sub); }
+.ct-commit-option small { color: var(--sub); }
+.ct-commit-summary { padding: 9px 11px; background: var(--paper); border-radius: 7px; }
+.ct-commit-footer { display: flex; justify-content: flex-end; gap: 8px; }

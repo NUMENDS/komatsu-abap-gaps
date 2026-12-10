@@ -30,6 +30,17 @@ somente essa aba usando seu viewId.
   aguardar com wait_control_tower_message e continue a
   análise, o plano e as tarefas pela Control Tower.
 
+## Commit
+
+- Para komatsu_control_tower_submission com action "commit", execute a skill
+  [`/adeus`](../skills/adeus/SKILL.md) no escopo recebido. Não grave o
+  mapeamento chat → GAP nem leia transcrições por causa desta ação.
+- scope "gaps": escopo por item da skill, com `--items` montado pelos `gapId`
+  de `gaps` e `git add` só nos `gapPath` recebidos.
+- scope "all": escopo global da skill, com todos os arquivos do repositório.
+- Ao terminar, informe no chat o hash do commit e o resultado do push. Chame
+  open_factory_control_tower sem gapId e volte a wait_control_tower_message.
+
 ## GAP existente
 
 - Use o GAP explicitamente identificado na ação. Siga o mapeamento chat → GAP

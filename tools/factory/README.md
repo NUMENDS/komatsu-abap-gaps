@@ -4,7 +4,9 @@ O workspace compila dois MCPs locais, cada um com sua interface React,
 seu processo e sua fila de ações no navegador do Cursor.
 Abra a **Control Tower** com **/control-tower**. O botão **Novo GAP** abre
 o Intake do Factory Wizard. A Control Tower reúne visão geral, análise,
-plano e tarefas para os GAPs existentes.
+plano e tarefas para os GAPs existentes. O botão **Commit** lista as alterações
+pendentes por GAP e pede ao agente o commit pela skill /adeus, só dos GAPs
+escolhidos ou de todo o repositório.
 
 Os servidores compartilham a leitura de gap.json, jira-reference.json, do plano Markdown
 e de tarefas.json. A Control Tower usa wait_control_tower_message e o Wizard usa

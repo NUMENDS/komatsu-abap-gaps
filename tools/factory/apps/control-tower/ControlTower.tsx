@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FactoryPanel, FactoryShell } from "../../src/FactoryShell";
 import { gapTheme, stageProgressLabel, stageWorkLabel } from "../../src/shared-gap-ui";
+import { CommitAction } from "./CommitAction";
 import { AnalysisPanel, PlanPanel, TasksPanel } from "./GapPanels";
 import { GapProgress } from "./GapProgress";
 import { currentStageLabel, filterGaps, formatDate, gapTitle, getTowerStages } from "./tower-data";
@@ -120,6 +121,7 @@ export function ControlTower() {
   return <FactoryShell className="control-tower" title="Control Tower" mark={<TowerMark />} actions={<>
     {tower.gaps && <p className="ct-total"><strong>{gaps.length}</strong> {gaps.length === 1 ? "GAP no projeto" : "GAPs no projeto"}</p>}
     <button type="button" className="factory-button factory-primary" onClick={() => void tower.newGap()} disabled={!tower.connected || tower.busy}>+ Novo GAP</button>
+    <CommitAction gaps={gaps} disabled={!tower.connected || tower.busy} load={tower.pendingChanges} submit={tower.commit} />
     <button type="button" className="factory-button factory-header-link" onClick={() => void tower.close()}
       disabled={!tower.connected || tower.busy}>Encerrar</button>
   </>}>

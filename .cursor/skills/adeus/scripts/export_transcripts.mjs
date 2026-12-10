@@ -7,7 +7,7 @@
  *
  * Uso:
  *   node export_transcripts.mjs [--repo RAIZ] [--config ARQ] [--date AAAA-MM-DD]
- *                               [--transcripts PASTA] [--dry-run] [--print-config]
+ *                               [--items ID1,ID2] [--transcripts PASTA] [--dry-run] [--print-config]
  */
 
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, statSync, existsSync } from "node:fs";
@@ -257,12 +257,13 @@ function render(config, itemId, day, chats) {
 }
 
 function parseArgs(argv) {
-  const args = { repo: null, config: null, date: dateKey(new Date()), transcripts: null, dryRun: false, printConfig: false };
+  const args = { repo: null, config: null, date: dateKey(new Date()), items: null, transcripts: null, dryRun: false, printConfig: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--repo") args.repo = path.resolve(argv[++i]);
     else if (arg === "--config") args.config = argv[++i];
     else if (arg === "--date") args.date = argv[++i];
+    else if (arg === "--items") args.items = argv[++i].split(",").map((id) => id.trim()).filter(Boolean);
     else if (arg === "--transcripts") args.transcripts = argv[++i];
     else if (arg === "--dry-run") args.dryRun = true;
     else if (arg === "--print-config") args.printConfig = true;
@@ -286,7 +287,10 @@ function main() {
   const roots = transcriptRoots(args.transcripts || (config.transcriptsRoot && path.resolve(repo, config.transcriptsRoot)));
   const exported = [];
 
-  const groups = [...loadMapping(repo, config).entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const selected = args.items && new Set(args.items.map((id) => id.toUpperCase()));
+  const groups = [...loadMapping(repo, config).entries()]
+    .filter(([, [itemId]]) => !selected || selected.has(itemId.toUpperCase()))
+    .sort((a, b) => a[0].localeCompare(b[0]));
   for (const [itemDir, [itemId, chatIds]] of groups) {
     const chats = [];
     for (const chatId of chatIds) {
@@ -314,7 +318,8 @@ function main() {
   }
 
   console.log(`${exported.length} ${config.itemLabel}(s) com transcrição em ${dayText}${exported.length ? `: ${exported.join(" ")}` : ""}`);
-  console.log(`commit sugerido: ${fill(config.git.commitMessage, { date: dayText, ids: exported.join(" ") }).trim()}`);
+  const ids = args.items ? args.items.join(" ") : exported.join(" ");
+  console.log(`commit sugerido: ${fill(config.git.commitMessage, { date: dayText, ids }).trim()}`);
 }
 
 main();

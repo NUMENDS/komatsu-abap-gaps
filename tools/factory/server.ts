@@ -7,6 +7,7 @@ import { McpServer } from "@modelcontextprotocol/server";
   import { withTaskWriteLock } from "./task-write-lock.js";
   import type { WizardTab, WizardToolResult } from "./wizard-tab.js";
   import { readTowerProgress } from "./apps/control-tower/tower-progress.js";
+  import { readPendingChanges } from "./apps/control-tower/tower-commit.js";
 
   export type FactoryApp = "wizard" | "tower";
 
@@ -117,6 +118,11 @@ import { McpServer } from "@modelcontextprotocol/server";
     LoadGapContextSchema.extend({ action: z.literal("approve_development_plan"), explicitApproval: z.literal(true), revision: z.string().length(64) }),
     LoadGapContextSchema.extend({ action: z.literal("request_plan_changes"), requestedChanges: z.string().trim().min(1).max(4000), revision: z.string().length(64) }),
     LoadGapContextSchema.extend({ action: z.literal("submit_analysis_answers"), answers: z.record(z.string().min(1).max(100), z.string().max(10000)) })
+  ]);
+
+  const TowerCommitSchema = z.discriminatedUnion("scope", [
+    z.object({ scope: z.literal("gaps"), gapIds: z.array(z.string().min(1)).min(1).max(100) }),
+    z.object({ scope: z.literal("all") })
   ]);
 
   function planRevision(markdown: string): string {
@@ -993,6 +999,10 @@ import { McpServer } from "@modelcontextprotocol/server";
         return tabResult({ ...gap, progress, revision: gap.planMarkdown ? planRevision(gap.planMarkdown) : null });
       }
       if (isTower && name === "submit_control_tower_action") return submitTowerAction(TowerActionSchema.parse(args));
+      if (isTower && name === "list_control_tower_changes") {
+        return tabResult(await readPendingChanges(resolvedWorkspaceRoot, await discoverGaps(resolvedWorkspaceRoot, true)));
+      }
+      if (isTower && name === "request_control_tower_commit") return requestTowerCommit(TowerCommitSchema.parse(args));
       if (!isTower && name === "load_factory_gap_context") return loadGapContext(LoadGapContextSchema.parse(args));
       if (!isTower && name === "stage_factory_documents") return stageDocuments(StageDocumentsSchema.parse(args));
       if (!isTower && name === "save_factory_jira_reference") return saveJiraReference(SaveJiraReferenceSchema.parse(args));
@@ -1026,6 +1036,26 @@ import { McpServer } from "@modelcontextprotocol/server";
         type: "komatsu_control_tower_submission",
         ...input,
         planPath: "01_analise/DEVELOPMENT_PLAN.md"
+      }, null, 2));
+      return tabResult({ accepted: true });
+    }
+
+    async function requestTowerCommit(input: z.infer<typeof TowerCommitSchema>): Promise<WizardToolResult> {
+      let gaps: Array<{ gapId: string; gapPath: string }> = [];
+      if (input.scope === "gaps") {
+        const known = await discoverGaps(resolvedWorkspaceRoot, true);
+        gaps = [...new Set(input.gapIds)].map((gapId) => {
+          const matches = known.filter((gap) => gap.gapId === gapId);
+          if (matches.length !== 1) throw new Error(`Não foi possível localizar um único GAP para ${gapId}.`);
+          return { gapId, gapPath: matches[0].relativePath };
+        });
+      }
+      tab.pushMessage(JSON.stringify({
+        type: "komatsu_control_tower_submission",
+        action: "commit",
+        scope: input.scope,
+        skill: ".cursor/skills/adeus/SKILL.md",
+        ...(input.scope === "gaps" ? { gaps } : {})
       }, null, 2));
       return tabResult({ accepted: true });
     }

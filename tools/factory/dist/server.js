@@ -6,6 +6,7 @@ import { mkdir, rename, unlink, writeFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { withTaskWriteLock } from "./task-write-lock.js";
 import { readTowerProgress } from "./apps/control-tower/tower-progress.js";
+import { readPendingChanges } from "./apps/control-tower/tower-commit.js";
 const WAIT_HEARTBEAT_MS = 15_000;
 const QuestionSchema = z.object({
     id: z.string(),
@@ -103,6 +104,10 @@ const TowerActionSchema = z.discriminatedUnion("action", [
     LoadGapContextSchema.extend({ action: z.literal("approve_development_plan"), explicitApproval: z.literal(true), revision: z.string().length(64) }),
     LoadGapContextSchema.extend({ action: z.literal("request_plan_changes"), requestedChanges: z.string().trim().min(1).max(4000), revision: z.string().length(64) }),
     LoadGapContextSchema.extend({ action: z.literal("submit_analysis_answers"), answers: z.record(z.string().min(1).max(100), z.string().max(10000)) })
+]);
+const TowerCommitSchema = z.discriminatedUnion("scope", [
+    z.object({ scope: z.literal("gaps"), gapIds: z.array(z.string().min(1)).min(1).max(100) }),
+    z.object({ scope: z.literal("all") })
 ]);
 function planRevision(markdown) {
     return createHash("sha256").update(markdown).digest("hex");
@@ -768,6 +773,11 @@ export function createServer(workspaceRoot, tab, app) {
         }
         if (isTower && name === "submit_control_tower_action")
             return submitTowerAction(TowerActionSchema.parse(args));
+        if (isTower && name === "list_control_tower_changes") {
+            return tabResult(await readPendingChanges(resolvedWorkspaceRoot, await discoverGaps(resolvedWorkspaceRoot, true)));
+        }
+        if (isTower && name === "request_control_tower_commit")
+            return requestTowerCommit(TowerCommitSchema.parse(args));
         if (!isTower && name === "load_factory_gap_context")
             return loadGapContext(LoadGapContextSchema.parse(args));
         if (!isTower && name === "stage_factory_documents")
@@ -803,6 +813,26 @@ export function createServer(workspaceRoot, tab, app) {
             type: "komatsu_control_tower_submission",
             ...input,
             planPath: "01_analise/DEVELOPMENT_PLAN.md"
+        }, null, 2));
+        return tabResult({ accepted: true });
+    }
+    async function requestTowerCommit(input) {
+        let gaps = [];
+        if (input.scope === "gaps") {
+            const known = await discoverGaps(resolvedWorkspaceRoot, true);
+            gaps = [...new Set(input.gapIds)].map((gapId) => {
+                const matches = known.filter((gap) => gap.gapId === gapId);
+                if (matches.length !== 1)
+                    throw new Error(`Não foi possível localizar um único GAP para ${gapId}.`);
+                return { gapId, gapPath: matches[0].relativePath };
+            });
+        }
+        tab.pushMessage(JSON.stringify({
+            type: "komatsu_control_tower_submission",
+            action: "commit",
+            scope: input.scope,
+            skill: ".cursor/skills/adeus/SKILL.md",
+            ...(input.scope === "gaps" ? { gaps } : {})
         }, null, 2));
         return tabResult({ accepted: true });
     }
