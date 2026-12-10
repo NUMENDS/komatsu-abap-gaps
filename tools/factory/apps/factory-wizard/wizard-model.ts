@@ -110,6 +110,20 @@ export function isEpic(issueType?: string): boolean {
     issueType?.trim().toLocaleLowerCase("pt-BR") === "épico";
 }
 
+export function jiraProjectKeys(gaps: Gap[]): string[] {
+  const keys = gaps.map((gap) => /^([A-Z][A-Z0-9_]*)-\d+$/.exec(gap.jiraEpic?.key ?? "")?.[1]);
+  return [...new Set(keys.filter((key): key is string => Boolean(key)))].sort();
+}
+
+export function isProjectEpic(key: string, projectKeys: string[]): boolean {
+  return !projectKeys.length || projectKeys.includes(key.split("-")[0]);
+}
+
+export function assignedEpicsJql(projectKeys: string[]): string | null {
+  if (!projectKeys.length) return null;
+  return `project in (${projectKeys.join(", ")}) AND issuetype = Epic AND assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC`;
+}
+
 export function phaseToScreen(phase?: Phase): Screen {
   if (phase === "analysis") return "analysis";
   if (phase === "plan_review") return "plan_review";

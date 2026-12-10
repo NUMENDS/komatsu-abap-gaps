@@ -5,7 +5,7 @@ import { submitTaskAction } from "../../src/factory-api";
 import { useGapStageExpansion } from "../../src/GapStageList";
 import type { TaskAction } from "../../src/shared-gap-ui";
 import { decodeWizardState, loadWizardGap, saveWizardEpic, sendWizardMessage, stageWizardFiles } from "./wizard-data";
-import { changedAnalysisAnswers, isEpic, phaseToScreen, restoredScreen } from "./wizard-model";
+import { assignedEpicsJql, changedAnalysisAnswers, isEpic, isProjectEpic, jiraProjectKeys, phaseToScreen, restoredScreen } from "./wizard-model";
 import type { Action, Screen, WizardState } from "./wizard-model";
 
 export function useFactoryWizard() {
@@ -145,8 +145,9 @@ export function useFactoryWizard() {
     setFieldErrors((current) => ({ ...current, [questionId]: "" }));
   }
 
+  const projectKeys = jiraProjectKeys(state?.gaps ?? []);
   const jiraEpics = (state?.workflow.jiraEpics ?? state?.workflow.jiraCards ?? [])
-    .filter((item) => isEpic(item.issueType));
+    .filter((item) => isEpic(item.issueType) && isProjectEpic(item.key, projectKeys));
   const serverBlockingMessages = state?.workflow.validationMessages.filter(
     (item) => item.blocking && item.severity === "error"
   ) ?? [];
@@ -241,11 +242,17 @@ export function useFactoryWizard() {
     const processKey = activeEpicProcessKey.current;
     if (assignedEpicLookupProcess.current === processKey) return;
     assignedEpicLookupProcess.current = processKey;
+    const jql = assignedEpicsJql(projectKeys);
+    const filter = jql
+      ? `Use exatamente o JQL em jql: só épicos dos projetos ${projectKeys.join(", ")}, atribuídos ao usuário autenticado e fora da categoria de status Concluído. Não amplie o filtro.`
+      : "Nenhum GAP tem épico vinculado para indicar o projeto Jira. Antes de consultar, pergunte ao usuário a chave do projeto e aplique: project = <chave> AND issuetype = Epic AND assignee = currentUser() AND statusCategory != Done.";
     const payload = {
       type: "komatsu_factory_wizard_submission",
       action: "list_assigned_epics",
       readOnly: true,
-      instruction: "Consulte somente os épicos Jira atribuídos ao usuário autenticado (use currentUser() ou equivalente, sem buscar pelo nome). Retorne todas as correspondências como workflow.jiraEpics, incluindo issueType retornado pela API; retorne [] se não houver épicos. Itens sem tipo confirmado nunca devem ser tratados como épicos. Não crie, edite, atribua, comente ou altere issues. Reabra open_factory_wizard preservando modo, gapId, fase, arquivos selecionados e demais dados atuais. Esta consulta já foi feita neste processo: não a repita ao reabrir ou ao enviar a especificação."
+      projectKeys,
+      jql,
+      instruction: filter + " Consulte somente os épicos Jira atribuídos ao usuário autenticado (use currentUser() ou equivalente, sem buscar pelo nome). Retorne todas as correspondências como workflow.jiraEpics, incluindo issueType retornado pela API; retorne [] se não houver épicos. Itens sem tipo confirmado nunca devem ser tratados como épicos. Não crie, edite, atribua, comente ou altere issues. Reabra open_factory_wizard preservando modo, gapId, fase, arquivos selecionados e demais dados atuais. Esta consulta já foi feita neste processo: não a repita ao reabrir ou ao enviar a especificação."
     };
     await sendAgentMessage(`Lista de épicos solicitada pelo Factory Wizard:\n\n${JSON.stringify(payload, null, 2)}`, "documents");
   }
