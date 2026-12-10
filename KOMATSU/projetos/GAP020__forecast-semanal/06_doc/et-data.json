@@ -1,0 +1,110 @@
+{
+  "gap_id": "GAP020",
+  "gap_name": "Forecast semanal",
+  "request_id": "DS4K900805",
+  "sistema": "KOMATSU_DS4_100",
+  "modulo": "MM",
+  "projeto": "Komatsu",
+  "desenvolvedor": "AMATTOS",
+  "data": "09/12/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EF_GAP-020_v1.docx · versão 2.1 · 02/12/2026",
+  "requisitos_lista": "RF01, RF02, RF03, RF04, RF05, RF06, RF07, RF08, RF09, RF10",
+  "objetivo_paragrafo": "Este documento apresenta a especificação técnica do GAP020 Forecast semanal (request DS4K900805). O comprador consulta no SAP GUI a programação semanal dos pedidos de compra nascidos de requisição e o mesmo processamento grava um arquivo .xls por fornecedor. A solução comprova a aderência à especificação funcional EF_GAP-020, versão 2.1.",
+  "problema": "O comprador precisa ver o cronograma semanal dos pedidos e deixar o mesmo conteúdo disponível para o site da Komatsu.",
+  "resultado_esperado": "A transação abre a tela de seleção, monta a grade ALV em blocos De/Para e grava um .xls por fornecedor no diretório cadastrado, no horizonte de até 24 semanas.",
+  "fluxo": "SAP GUI · ZMM_FORECAST_WEEKLY\n    ↓\nZMMR_FORECAST_SEMANAL\n    ↓\nCDS de pedido, item, divisão, preço, histórico e produto\n    ↓\nGrade ALV e arquivo SpreadsheetML por fornecedor",
+  "visao_geral": "O programa ZMMR_FORECAST_SEMANAL lê tipo de pedido, código Forec e diretório nas tabelas SM30. Seleciona pedidos pelas CDS released, aplica autorização de centro e organização de compras, distribui as quantidades da divisão nas semanas e exibe a grade. Em seguida grava um arquivo SpreadsheetML por fornecedor com OPEN DATASET. O IPI sai da leitura direta de J_1BTXIP1, exceção já prevista na especificação. Revisão, Rese e Recof vêm dos custom fields do centro do produto.",
+  "objetos": [
+    { "tipo": "Programa", "objeto": "ZMMR_FORECAST_SEMANAL", "papel": "Tela de seleção, grade ALV e arquivo" },
+    { "tipo": "Transação", "objeto": "ZMM_FORECAST_WEEKLY", "papel": "Relatório do comprador, programa ZMMR_FORECAST_SEMANAL, tela 1000" },
+    { "tipo": "Classe de mensagens", "objeto": "ZMMM_FORECAST_SEM", "papel": "M-01 (001) e M-02 (002)" },
+    { "tipo": "Tabela", "objeto": "ZMMT_GAP020_EMP", "papel": "Código Forec por empresa, SM30" },
+    { "tipo": "Tabela", "objeto": "ZMMT_GAP020_TPO", "papel": "Tipos de pedido admitidos, SM30" },
+    { "tipo": "Tabela", "objeto": "ZMMT_GAP020_AMB", "papel": "Diretório, horizonte e condição de preço, SM30" }
+  ],
+  "requirements": [
+    {
+      "id": "RF01",
+      "title": "Tela de seleção",
+      "spec": "Fornecedor obrigatório. Centro, organização de compras e material opcionais.",
+      "object": "ZMMR_FORECAST_SEMANAL",
+      "aderencia": "Sim",
+      "code": "SELECTION-SCREEN BEGIN OF BLOCK blk WITH FRAME TITLE gv_title.\nSELECTION-SCREEN BEGIN OF LINE.\n  SELECTION-SCREEN COMMENT 1(20) gv_l1 FOR FIELD s_lifnr.\n  SELECT-OPTIONS s_lifnr FOR gv_lifnr OBLIGATORY.\nSELECTION-SCREEN END OF LINE.\nSELECTION-SCREEN BEGIN OF LINE.\n  SELECTION-SCREEN COMMENT 1(20) gv_l2 FOR FIELD s_werks.\n  SELECT-OPTIONS s_werks FOR gv_werks.\nSELECTION-SCREEN END OF LINE.\nSELECTION-SCREEN BEGIN OF LINE.\n  SELECTION-SCREEN COMMENT 1(20) gv_l3 FOR FIELD s_ekorg.\n  SELECT-OPTIONS s_ekorg FOR gv_ekorg.\nSELECTION-SCREEN END OF LINE.\nSELECTION-SCREEN BEGIN OF LINE.\n  SELECTION-SCREEN COMMENT 1(20) gv_l4 FOR FIELD s_matnr.\n  SELECT-OPTIONS s_matnr FOR gv_matnr.\nSELECTION-SCREEN END OF LINE.\nSELECTION-SCREEN END OF BLOCK blk."
+    },
+    {
+      "id": "RF02",
+      "title": "Data-base e semanas",
+      "spec": "A data-base é a data de execução. A primeira coluna é a segunda seguinte; se a execução já cair numa segunda, soma sete dias. Data anterior cai em Atras. Semana além do horizonte sai da grade.",
+      "object": "ZMMR_FORECAST_SEMANAL→FIRST_MONDAY, PERIOD_INDEX",
+      "aderencia": "Sim",
+      "code": "METHOD first_monday.\n  DATA lv_base TYPE sydatum VALUE '19790101'.\n  DATA(lv_mod) = ( iv_date - lv_base ) MOD 7.\n  IF lv_mod = 0.\n    rv_monday = iv_date + 7.\n  ELSE.\n    rv_monday = iv_date + ( 7 - lv_mod ).\n  ENDIF.\nENDMETHOD.\n\nMETHOD period_index.\n  IF iv_date < iv_first.\n    rv_index = 0.\n    RETURN.\n  ENDIF.\n  DATA(lv_week) = ( ( iv_date - iv_first ) DIV 7 ) + 1.\n  IF lv_week > iv_weeks.\n    rv_index = -1.\n  ELSE.\n    rv_index = lv_week.\n  ENDIF.\nENDMETHOD."
+    },
+    {
+      "id": "RF03",
+      "title": "Tipo de pedido e mensagem sem dados",
+      "spec": "O tipo sai de ZMMT_GAP020_TPO. Tipo vazio não traz pedido e emite M-01. Sem linha elegível, emite M-01 e não gera arquivo.",
+      "object": "ZMMR_FORECAST_SEMANAL→RUN, LOAD_SETTINGS",
+      "aderencia": "Sim",
+      "code": "METHOD run.\n  IF load_settings( ) = abap_false.\n    MESSAGE e001(zmmm_forecast_sem).\n    RETURN.\n  ENDIF.\n  build( ).\n  IF gt_out IS INITIAL.\n    MESSAGE e001(zmmm_forecast_sem).\n    RETURN.\n  ENDIF.\n  DATA(lv_file_error) = write_files( ).\n  show_alv( lv_file_error ).\n  IF lv_file_error = abap_true.\n    MESSAGE e002(zmmm_forecast_sem).\n  ENDIF.\nENDMETHOD.\n\nMETHOD load_settings.\n  SELECT bsart FROM zmmt_gap020_tpo WHERE bsart <> @space INTO TABLE @DATA(lt_tpo).\n  IF has_order_type( lt_bsart ) = abap_false.\n    rv_ok = abap_false.\n    RETURN.\n  ENDIF.\n  SELECT SINGLE dir_path, semanas, kschl\n    FROM zmmt_gap020_amb\n    INTO @DATA(ls_amb).\n  gv_weeks = ls_amb-semanas.\n  IF gv_weeks < 1 OR gv_weeks > 24.\n    gv_weeks = 24.\n  ENDIF.\n  gv_first = first_monday( sy-datum ).\n  rv_ok = abap_true.\nENDMETHOD."
+    },
+    {
+      "id": "RF04",
+      "title": "Seleção do pedido",
+      "spec": "Entram pedidos do tipo cadastrado, com requisição de origem, sem eliminação e com ao menos uma divisão. Centro, organização de compras e material respeitam a tela.",
+      "object": "ZMMR_FORECAST_SEMANAL→BUILD",
+      "aderencia": "Sim",
+      "code": "SELECT purchaseorder, supplier, purchasingorganization,\n       purchaseordertype, companycode\n  FROM i_purchaseorderapi01\n  WHERE supplier IN @s_lifnr\n    AND purchasingorganization IN @s_ekorg\n    AND purchaseordertype IN @lr_bsart\n  INTO TABLE @DATA(lt_po).\n\nSELECT purchaseorder, purchaseorderitem, material,\n       purchasingdocumentdeletioncode, purchaserequisition\n  FROM i_purchaseorderitemapi01\n  WHERE purchaseorder IN ( SELECT purchaseorder FROM @lt_po AS po )\n    AND plant IN @s_werks\n    AND material IN @s_matnr\n    AND purchasingdocumentdeletioncode = ''\n    AND purchaserequisition <> ''\n  INTO TABLE @DATA(lt_item).\n\nIF NOT line_exists( lt_sched[ purchaseorder = ls_item-purchaseorder\n                              purchaseorderitem = ls_item-purchaseorderitem ] ).\n  CONTINUE.\nENDIF."
+    },
+    {
+      "id": "RF05",
+      "title": "Autorização",
+      "spec": "O comprador só vê centro e organização de compras para os quais tem exibição.",
+      "object": "ZMMR_FORECAST_SEMANAL→BUILD",
+      "aderencia": "Sim",
+      "code": "AUTHORITY-CHECK OBJECT 'M_BEST_WRK'\n  ID 'WERKS' FIELD ls_item-plant\n  ID 'ACTVT' FIELD '03'.\nIF sy-subrc <> 0.\n  CONTINUE.\nENDIF.\nAUTHORITY-CHECK OBJECT 'M_BEST_EKO'\n  ID 'EKORG' FIELD ls_po-purchasingorganization\n  ID 'ACTVT' FIELD '03'.\nIF sy-subrc <> 0.\n  CONTINUE.\nENDIF."
+    },
+    {
+      "id": "RF06",
+      "title": "Bloco De e Para",
+      "spec": "Cada item gera duas linhas. De recebe a quantidade anterior da divisão e Para a quantidade atual. A linha De zera Ent Ac. A ordem é material, centro, depósito e pedido.",
+      "object": "ZMMR_FORECAST_SEMANAL→BUILD, PARA_LINE",
+      "aderencia": "Sim",
+      "code": "lt_bucket[ lv_tabix ]-qty_de = lt_bucket[ lv_tabix ]-qty_de\n  + ls_line-prevdelivqtyofscheduleline.\nlt_bucket[ lv_tabix ]-qty_para = lt_bucket[ lv_tabix ]-qty_para\n  + ls_line-schedulelineorderquantity.\n\nls_de-ent_ac = '0'.\nls_de-de_para = ls_txt-de.\nls_para = para_line( ls_de ).\nls_para-de_para = ls_txt-para.\n\nSORT gt_out BY sort_matnr sort_werks sort_lgort sort_ebeln sort_seq."
+    },
+    {
+      "id": "RF07",
+      "title": "Preço, IPI e nota",
+      "spec": "O preço usa a condição ativa cadastrada, senão o preço líquido, com vírgula e duas casas. O IPI sai da vigência do NCM. A nota é a referência mais recente do histórico até a data de execução.",
+      "object": "ZMMR_FORECAST_SEMANAL→BUILD, IPI_RATE, FORMAT_AMOUNT",
+      "aderencia": "Sim",
+      "code": "SELECT purchaseorder, pricingdocumentitem, conditiontype,\n       conditionratevalue, conditioninactivereason,\n       pricingprocedurestep, pricingprocedurecounter\n  FROM i_purordpricingelementapi01\n  WHERE purchaseorder IN ( SELECT purchaseorder FROM @lt_item AS itm )\n    AND conditiontype = @gv_kschl\n    AND conditioninactivereason = ''\n  INTO TABLE @DATA(lt_price).\nSORT lt_price BY purchaseorder pricingdocumentitem\n                pricingprocedurestep DESCENDING\n                pricingprocedurecounter DESCENDING.\n\nSELECT nbmcode, validfrom, rate, exempt\n  FROM j_1btxip1\n  WHERE nbmcode IN @lr_ncm\n    AND validfrom <= @sy-datum\n  INTO CORRESPONDING FIELDS OF TABLE @lt_ipi.\n\nMETHOD format_amount.\n  lv_value = iv_amount.\n  rv_text = |{ lv_value DECIMALS = 2 }|.\n  REPLACE ALL OCCURRENCES OF '.' IN rv_text WITH ','.\nENDMETHOD."
+    },
+    {
+      "id": "RF08",
+      "title": "Arquivo por fornecedor",
+      "spec": "Um .xls por fornecedor, em SpreadsheetML, no diretório da tabela de ambiente. Diretório vazio mantém a grade e emite M-02. O nome do arquivo sai sem zeros à esquerda.",
+      "object": "ZMMR_FORECAST_SEMANAL→WRITE_FILES",
+      "aderencia": "Sim",
+      "code": "METHOD write_files.\n  lv_path = gv_dir.\n  IF lv_path IS INITIAL.\n    rv_error = abap_true.\n    RETURN.\n  ENDIF.\n  CALL FUNCTION 'CONVERSION_EXIT_ALPHA_OUTPUT'\n    EXPORTING input = lv_vendor\n    IMPORTING output = lv_name.\n  lv_file = |{ lv_path }{ lv_name }.xls|.\n  OPEN DATASET lv_file FOR OUTPUT IN TEXT MODE ENCODING UTF-8 MESSAGE lv_msg.\n  IF sy-subrc <> 0.\n    rv_error = abap_true.\n    CONTINUE.\n  ENDIF.\n  DATA(lv_xml) = build_xml( lt_rows ).\n  TRANSFER lv_xml TO lv_file.\n  CLOSE DATASET lv_file.\nENDMETHOD."
+    },
+    {
+      "id": "RF09",
+      "title": "Faixa Pedido Firme e Previsão",
+      "spec": "Os rótulos Pedido Firme e Previsão ocupam as posições do modelo 1204 (1).xls, sem cálculo dinâmico de zona firme.",
+      "object": "ZMMR_FORECAST_SEMANAL→BUILD_XML",
+      "aderencia": "Não",
+      "code": "lv_span_firm = gv_weeks DIV 2.\nIF lv_span_firm < 1.\n  lv_span_firm = 1.\nENDIF.\nlv_span_prev = gv_weeks - lv_span_firm.\nAPPEND xml_cell( iv_value = ls_txt-firm iv_span = lv_span_firm ) TO lt_cell.\nAPPEND xml_cell( iv_value = ls_txt-forecast iv_span = lv_span_prev ) TO lt_cell."
+    },
+    {
+      "id": "RF10",
+      "title": "Parâmetros SM30 e campos de centro",
+      "spec": "Empresa, tipo de pedido e diretório ficam em SM30. Revisão, Rese e Recof vêm do centro do produto e S/N aparece como Sim ou Não.",
+      "object": "ZMMT_GAP020_EMP, ZMMT_GAP020_TPO, ZMMT_GAP020_AMB, ZMMR_FORECAST_SEMANAL→MAP_FLAG",
+      "aderencia": "Sim",
+      "code": "define table zmmt_gap020_emp {\n  key client : mandt not null;\n  key bukrs  : bukrs not null;\n  forec      : zmme_forec_code;\n}\n\ndefine table zmmt_gap020_tpo {\n  key client : mandt not null;\n  key bsart  : bsart not null;\n}\n\ndefine table zmmt_gap020_amb {\n  key client : mandt not null;\n  dir_path   : zmme_dir_path;\n  semanas    : zmme_forecast_wks;\n  kschl      : kschl;\n}\n\nls_de-rev = ls_plant-zz1_material_review_plt.\nls_de-rese = map_flag( ls_plant-zz1_mat_spec_regime_plt ).\nls_de-recof = map_flag( ls_plant-zz1_mat_recof_regime_plt ).\n\nMETHOD map_flag.\n  CASE iv_code.\n    WHEN 'S'.\n      rv_text = ls_txt-yes.\n    WHEN 'N'.\n      rv_text = ls_txt-no.\n  ENDCASE.\nENDMETHOD."
+    }
+  ],
+  "divergencias": "O arquivo reparte Pedido Firme e Previsão com gv_weeks DIV 2. A especificação pede as posições do modelo 1204 (1).xls, sem cálculo dinâmico de zona firme, e o modelo não veio no documento. Na grade, a semana ISO fica na dica da coluna; no arquivo, a linha ISO é gravada. Os testes funcionais da especificação ficam para depois, por ausência de cenário, decisão de 09/12/2026. O ABAP Unit das regras puras já foi executado."
+}

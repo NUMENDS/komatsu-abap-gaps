@@ -16,7 +16,7 @@
       "Custom fields publicados: ZZ1_MATERIAL_REVIEW_PLT (Revisão, CHAR 4), ZZ1_MAT_SPEC_REGIME_PLT (Rese, S/N), ZZ1_MAT_RECOF_REGIME_PLT (Recof, S/N)."
     ]
   },
-  "updated_at": "2026-12-08T20:49:37.743Z",
+  "updated_at": "2026-12-10T12:35:12.110Z",
   "stages": {
     "0": [
       {
@@ -80,9 +80,9 @@
       {
         "id": "1.8",
         "title": "Criar massa de teste dos cenários no mandante 110",
-        "status": "pendente",
+        "status": "bloqueado",
         "execution": "manual",
-        "detail": "Política estrita: o Dev não abre sem massa. Mandante 130 não recebe cenário.",
+        "detail": "Sem cenário funcional, decisão de 09/12/2026. A massa fica para depois, só no mandante 110. As linhas de teste da SM30 foram excluídas.",
         "verification": [
           "No mandante 110, EKKO tem ao menos um pedido NB (BSTYP F) de empresa cadastrada em ZMMT_GAP020_EMP.",
           "EKPO desse pedido tem item com requisição de origem (BANFN preenchido) e sem eliminação (LOEKZ vazio).",
@@ -93,8 +93,10 @@
       {
         "id": "1.9",
         "title": "Passar o gate hard do estágio 1 no factory_orchestrator",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "O gate hard do estágio 1 passou em 10/12/2026 às 12:15. O gap.json já está no estágio 5. A massa da 1.8 continua adiada e não entrou neste gate.",
+        "evidence": "gap.json stages.1.gate.passed = true em 2026-12-10T12:15:22.894Z. Evidências: 01_analise/DEVELOPMENT_PLAN.md, perguntas.md, respostas.md e estimativa.json.",
         "dependsOn": [
           "1.8"
         ],
@@ -121,7 +123,9 @@
           "tools": [
             "factory_orchestrator"
           ]
-        }
+        },
+        "confirmed_at": "2026-12-10T12:35:12.110Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       }
     ],
     "2": [
@@ -239,10 +243,10 @@
       {
         "id": "2.5",
         "title": "Escrever testes unitários das regras puras",
-        "status": "em_andamento",
+        "status": "concluido",
         "execution": "auto",
-        "detail": "ltcl_forecast está no fonte inativo. Os testes ainda não rodaram.",
-        "evidence": "ZMMR_FORECAST_SEMANAL, REPOSRC estado I",
+        "detail": "Testes puros ativos em ZMMR_FORECAST_SEMANAL. adt_run_tests sem falha.",
+        "evidence": "ZMMR_FORECAST_SEMANAL ativo. 9 testes de LTCL_FORECAST verdes: semana 24, De/Para, tipo vazio (M-01, range vazio), IPI por vigência, quantidade e Sim/Não. Aviso prévio: conversão redundante SCRTEXT_S.",
         "guide": {
           "goal": "Cobrir com ABAP Unit as regras puras do forecast e deixar os testes ativos e verdes.",
           "steps": [
@@ -277,15 +281,18 @@
             "adt_activate",
             "adt_run_tests"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T15:13:37.869Z",
+        "confirmed_at": "2026-12-09T15:24:31.284Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "2.6",
         "title": "Criar programa ZMMR_FORECAST_SEMANAL com tela de seleção e ALV",
-        "status": "em_andamento",
+        "status": "concluido",
         "execution": "auto",
-        "detail": "A versão inativa (16:13) é mais nova que a ativa (16:06). A ativação não promoveu o fonte.",
-        "evidence": "REPOSRC A e I em 2026-12-08, request DS4K900805",
+        "detail": "Continuação conferida: o fonte ativo já tem De branco e Para cinza. Nada a regravar.",
+        "evidence": "Leitura após ativação: c_col_de 0, c_col_para 2. Arquivo #FFFFFF e #E6E6E6, cabeçalho #D0D0D0.",
         "guide": {
           "goal": "Programa do comprador com tela de seleção, leitura dos pedidos com requisição e ALV da programação semanal, ativo e sem versão inativa pendente.",
           "steps": [
@@ -327,15 +334,20 @@
             "adt_activate",
             "adt_execute_sql_query"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T14:09:50.848Z",
+        "adjustment_requested_at": "2026-12-09T14:08:57.354Z",
+        "adjustment_note": "Deixe as cores branco e cinza. Assim como na transação CS12",
+        "confirmed_at": "2026-12-09T14:54:00.743Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "2.7",
         "title": "Implementar geração SpreadsheetML por fornecedor",
-        "status": "em_andamento",
+        "status": "concluido",
         "execution": "auto",
-        "detail": "OPEN DATASET e Workbook XML estão no fonte inativo, junto com o programa.",
-        "evidence": "ZMMR_FORECAST_SEMANAL, versão inativa",
+        "detail": "Geração já estava no fonte ativo, junto com a tarefa 2.6. Nada foi regravado.",
+        "evidence": "ZMMR_FORECAST_SEMANAL ativo. write_files grava um .xls SpreadsheetML por fornecedor em ZMMT_GAP020_AMB-DIR_PATH (OPEN DATASET). Células String, decimal com vírgula, cabeçalhos mesclados. M-02 (e002) se o diretório estiver vazio ou a abertura falhar. Prova no 110: /tmp/1000053.xls. Faixa Pedido Firme/Previsão segue DIV 2 até o modelo 1204 (1).xls.",
         "guide": {
           "goal": "Gravar um arquivo .xls (SpreadsheetML XML 2003) por fornecedor no diretório do ambiente.",
           "steps": [
@@ -369,28 +381,35 @@
             "adt_check_syntax",
             "adt_activate"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T15:08:32.696Z",
+        "confirmed_at": "2026-12-09T15:13:29.220Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "2.8",
         "title": "Criar transação ZMM_FORECAST_SEMANAL",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "manual",
         "detail": "Leitura em 08/12/2026 no KOMATSU_DS4_100: TSTC sem TCODE ZMM_FORECAST_SEMANAL, TADIR sem OBJ_NAME ZMM_FORECAST_SEMANAL, E071 sem essa transação. Criar na SE93 como transação de report para ZMMR_FORECAST_SEMANAL, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900805.",
+        "evidence": "TSTC: ZMM_FORECAST_WEEKLY, PGMNA ZMMR_FORECAST_SEMANAL, DYPNO 1000, CINFO 80 (relatório). TADIR: R3TR TRAN, pacote ZPKG_T3_MM_PURCHASE_ORDER, sem marca de eliminação. E071: tarefa DS4K900806, filha da request DS4K900805. ZMM_FORECAST_SEMANAL não existe; o nome adotado é ZMM_FORECAST_WEEKLY.",
         "verification": [
           "TSTC tem TCODE ZMM_FORECAST_SEMANAL com PGMNA ZMMR_FORECAST_SEMANAL.",
           "TADIR tem R3TR TRAN ZMM_FORECAST_SEMANAL no pacote ZPKG_T3_MM_PURCHASE_ORDER.",
           "E071 tem a transação numa request do GAP (DS4K900805 ou tarefa dela)."
         ],
-        "validation_requested_at": "2026-12-08T20:33:24.509Z"
+        "validation_requested_at": "2026-12-09T18:07:28.220Z",
+        "confirmed_at": "2026-12-09T18:14:32.915Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
       }
     ],
     "3": [
       {
         "id": "3.1",
         "title": "Auditar requisitos da especificação contra o código",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "evidence": "03_review/AUDITORIA.md. Veredito não conforme: F1 Alto, build_xml reparte as semanas com gv_weeks DIV 2 (spec §5.2 e RN-10). F2 Médio, semana ISO só na dica da grade. F3 Baixo, M-02 sem a palavra configurado. ATC 0. Testes 9/9. Transação ZMM_FORECAST_WEEKLY conferida.",
         "dependsOn": [
           "2.6",
           "2.7"
@@ -415,13 +434,17 @@
             "adt_list_package_objects",
             "adt_execute_sql_query"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T18:38:32.835Z",
+        "confirmed_at": "2026-12-09T18:44:56.707Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "3.2",
         "title": "Validar nomenclatura do workbook e elementos de dados",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "evidence": "03_review/NOMENCLATURA.md. Programa, transação ZMM_FORECAST_WEEKLY e DTEL ZMME_* no workbook. Tabelas SM30 mantêm o nome da spec. Mensagem truncada em ZMMM_FORECAST_SEM (limite de 20). DD04T E e P preenchidos nos três elementos.",
         "guide": {
           "goal": "Confirmar que os objetos do GAP seguem o workbook e a regra de elementos de dados.",
           "steps": [
@@ -441,13 +464,17 @@
             "adt_list_package_objects",
             "adt_execute_sql_query"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T18:44:58.500Z",
+        "confirmed_at": "2026-12-09T18:47:10.806Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "3.3",
         "title": "Documentar a exceção de Clean Core da J_1BTXIP1",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "evidence": "03_review/CLEAN_CORE_J_1BTXIP1.md já cobre o critério: spec 4.1 e a evidência técnica autorizam a leitura direta porque não há CDS C1. Nada faltou para completar.",
         "guide": {
           "goal": "Registrar por que a leitura direta de J_1BTXIP1 é aceita.",
           "steps": [
@@ -460,15 +487,20 @@
             "Exceção registrada com a fonte na especificação."
           ],
           "tools": []
-        }
+        },
+        "development_requested_at": "2026-12-09T18:47:16.713Z",
+        "confirmed_at": "2026-12-09T18:48:53.200Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       }
     ],
     "4": [
       {
         "id": "4.1",
         "title": "Rodar ATC nos objetos do GAP",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "P2 do programa zerados. P3 de texto zerados com ##NO_TEXT. Restam 3 P3 de buffer nas tabelas SM30: a anotacao de buffer nao persiste no fonte do dicionario.",
+        "evidence": "04_atc/ATC.md. Worklist 002248379B461FE1BD808891A129104C. Programa sem achados. P1 0, P2 0, P3 3 (buffer inicial nas tres SM30). Testes 9/9.",
         "dependsOn": [
           "2.6"
         ],
@@ -488,13 +520,20 @@
             "adt_run_atc",
             "adt_read_atc_results"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T18:49:06.370Z",
+        "adjustment_requested_at": "2026-12-09T18:51:33.422Z",
+        "adjustment_note": "Foi identificado alguns alertas na parte de ATC com níveis de prioridade. Solucione estes alertas para deixar o código limpo para o ATC",
+        "confirmed_at": "2026-12-09T19:27:47.696Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "4.2",
         "title": "Corrigir ou justificar os achados do ATC",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "P1 e P2 zerados. Os 3 P3 de buffer nas tabelas SM30 ficam justificados: classe de entrega C de customizing, e a anotacao de buffer nao persiste no fonte do dicionario.",
+        "evidence": "04_atc/ATC.md. Worklist 002248379B461FE1BD80E2997CD8504C. P1 0, P2 0, P3 3 (buffer inicial e classe C em ZMMT_GAP020_EMP, TPO e AMB). Justificado.",
         "dependsOn": [
           "4.1"
         ],
@@ -517,15 +556,19 @@
             "adt_activate",
             "adt_run_atc"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T19:27:54.621Z",
+        "confirmed_at": "2026-12-09T19:33:24.445Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       }
     ],
     "5": [
       {
         "id": "5.1",
         "title": "Executar ABAP Unit",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "evidence": "05_testes/ABAP_UNIT.md. ZMMR_FORECAST_SEMANAL, LTCL_FORECAST, 9/9 verdes: De/Para, tipo vazio, Sim/Nao, IPI, segunda, periodo, quantidade e horizonte 24.",
         "dependsOn": [
           "2.5"
         ],
@@ -544,25 +587,30 @@
           "tools": [
             "adt_run_tests"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-09T19:33:42.528Z",
+        "confirmed_at": "2026-12-09T20:36:38.181Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "5.2",
         "title": "Executar o cenário funcional no mandante 110",
-        "status": "pendente",
+        "status": "bloqueado",
         "execution": "manual",
-        "detail": "Executar a transação na SAP GUI do mandante 110 com a massa da tarefa 1.8 e guardar a evidência em 05_testes/.",
+        "detail": "Os testes da spec ficam para depois: não há cenário para executá-los agora. Decisão de 09/12/2026. A evidência do ALV e do arquivo gerado entra em 05_testes/ quando o cenário existir. O ABAP Unit (5.1) já está concluído.",
         "verification": [
           "Existe evidência do cenário em 05_testes/ (print do ALV ou arquivo gerado).",
           "ZMMT_GAP020_AMB tem diretório cadastrado para o ambiente usado.",
           "O pedido usado no cenário existe no mandante 110 e atende às regras de seleção."
-        ]
+        ],
+        "validation_requested_at": "2026-12-09T20:37:00.052Z"
       },
       {
         "id": "5.3",
         "title": "Registrar e corrigir bugs encontrados",
-        "status": "pendente",
+        "status": "bloqueado",
         "execution": "auto",
+        "detail": "Aguarda a execução do cenário funcional (5.2). Sem cenário, não há bug da spec para registrar.",
         "guide": {
           "goal": "Corrigir os bugs registrados nos testes.",
           "steps": [
@@ -588,8 +636,10 @@
       {
         "id": "6.1",
         "title": "Gerar Especificação Técnica",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "PDF em 06_doc/ET-GAP020.pdf. A faixa Pedido Firme/Previsão continua com gv_weeks DIV 2. Os testes funcionais da spec ficam para depois, por ausência de cenário.",
+        "evidence": "06_doc/ET-GAP020.pdf",
         "guide": {
           "goal": "Gerar a ET do GAP no layout Numen/Komatsu.",
           "steps": [
@@ -603,13 +653,18 @@
             "PDF da ET em 06_doc/ com trechos de código comprovando a spec."
           ],
           "tools": []
-        }
+        },
+        "development_requested_at": "2026-12-09T21:11:33.049Z",
+        "confirmed_at": "2026-12-09T21:27:03.065Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "6.2",
         "title": "Gerar Relatório de Testes",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "ABAP Unit 9/9 sem alerta. ATC worklist 002248379B461FE1BD82B08197C1D04C: P1 0, P2 0, P3 3 (buffer das tabelas SM30). Cenário funcional da spec pendente por ausência de cenário.",
+        "evidence": "06_doc/RT-GAP020.pdf",
         "guide": {
           "goal": "Gerar o relatório de testes com evidências de ABAP Unit e ATC.",
           "steps": [
@@ -623,13 +678,18 @@
             "PDF do relatório em 06_doc/."
           ],
           "tools": []
-        }
+        },
+        "development_requested_at": "2026-12-09T21:13:58.255Z",
+        "confirmed_at": "2026-12-09T21:27:04.039Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "6.3",
         "title": "Avaliar critério de cutover",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "Nenhum critério de cutover tem evidência. A request DS4K900805 é de desenvolvimento. A spec não pede implantação, STMS, job, role nem carga entre sistemas. A palavra produção aparece só como zona de produção/material.",
+        "evidence": "Cutover omitido. Nenhum PDF, HTML ou JSON de cutover foi gerado.",
         "guide": {
           "goal": "Decidir se o GAP precisa de plano de cutover.",
           "steps": [
@@ -643,15 +703,20 @@
             "Decisão registrada com a evidência ou a ressalva."
           ],
           "tools": []
-        }
+        },
+        "development_requested_at": "2026-12-09T21:16:42.699Z",
+        "confirmed_at": "2026-12-09T21:27:05.975Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       }
     ],
     "7": [
       {
         "id": "7.1",
         "title": "Sincronizar o Jira com a implementação final",
-        "status": "pendente",
+        "status": "concluido",
         "execution": "auto",
+        "detail": "Histórias: KS-289 TESTE, KS-290 Feito, KS-291 Feito. Subtarefas KS-292 a KS-301 Feito. KS-302 TESTE (ABAP Unit feito, cenário funcional pendente). KS-301 renomeada para ZMM_FORECAST_WEEKLY.",
+        "evidence": "Status relidos após a transição. Anexos KS-8: ET-GAP020.pdf e RT-GAP020.pdf.",
         "guide": {
           "goal": "Atualizar as User Stories do épico KS-8 com o que foi entregue.",
           "steps": [
@@ -665,13 +730,20 @@
             "Histórias KS-289, KS-290 e KS-291 coerentes com a entrega."
           ],
           "tools": []
-        }
+        },
+        "development_requested_at": "2026-12-09T21:26:56.608Z",
+        "adjustment_requested_at": "2026-12-09T21:37:01.415Z",
+        "adjustment_note": "Ajuste o status das subtarefas e histórias de usuário",
+        "confirmed_at": "2026-12-10T12:04:38.408Z",
+        "confirmed_by": "usuario (Factory Wizard)"
       },
       {
         "id": "7.2",
         "title": "Passar o gate de encerramento",
-        "status": "pendente",
+        "status": "bloqueado",
         "execution": "auto",
+        "detail": "Os gates 1 a 4 passaram e o gap.json está no estágio 5, em testes. O gate 5 é hard e exige o OK funcional. O cenário continua adiado, decisão de 09/12/2026, então o estágio 7 não fecha.",
+        "evidence": "gap.json current_stage 5. Evidências: plano, build-report, review-report, 04_atc/ATC.md. Funcional pendente em 05_testes/status-testes.md.",
         "dependsOn": [
           "7.1"
         ],
@@ -689,7 +761,8 @@
           "tools": [
             "factory_orchestrator"
           ]
-        }
+        },
+        "development_requested_at": "2026-12-10T12:13:26.815Z"
       }
     ]
   }

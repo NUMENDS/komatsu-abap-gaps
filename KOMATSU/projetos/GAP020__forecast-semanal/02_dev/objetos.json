@@ -1,0 +1,13 @@
+{
+  "sistema": "KOMATSU_DS4_100",
+  "pacote": "ZPKG_T3_MM_PURCHASE_ORDER",
+  "request": "DS4K900805",
+  "objetos": [
+    { "tipo": "PROG", "nome": "ZMMR_FORECAST_SEMANAL", "status": "ativo" },
+    { "tipo": "TRAN", "nome": "ZMM_FORECAST_WEEKLY", "status": "ativo" },
+    { "tipo": "MSAG", "nome": "ZMMM_FORECAST_SEM", "status": "ativo" },
+    { "tipo": "TABL", "nome": "ZMMT_GAP020_EMP", "status": "ativo" },
+    { "tipo": "TABL", "nome": "ZMMT_GAP020_TPO", "status": "ativo" },
+    { "tipo": "TABL", "nome": "ZMMT_GAP020_AMB", "status": "ativo" }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "gap_id": "GAP020",
+  "gap_name": "Forecast semanal",
+  "request_id": "DS4K900805",
+  "sistema": "KOMATSU_DS4_100",
+  "modulo": "MM",
+  "projeto": "Komatsu Steel",
+  "executor": "AMATTOS",
+  "data": "09/12/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EF_GAP-020_v1.docx · versão 2.1",
+  "requisitos_lista": "Regras puras do programa e cenário funcional da spec",
+  "tdd_mode": "lite",
+  "objetivo_paragrafo": "Este relatório documenta a evidência de testes do GAP020 Forecast semanal (request DS4K900805), obtida em 09/12/2026 no KOMATSU_DS4_100. O ABAP Unit e o ATC foram executados nesta leitura. O cenário funcional da especificação não foi executado: não há cenário, e a execução fica para depois.",
+  "escopo_validacao": "Programa ZMMR_FORECAST_SEMANAL, tabelas ZMMT_GAP020_EMP, ZMMT_GAP020_TPO e ZMMT_GAP020_AMB, e os elementos ZMME_FOREC_CODE, ZMME_DIR_PATH e ZMME_FORECAST_WKS.",
+  "criterio_aceite": "ABAP Unit 100% passed; ATC P1 e P2 = 0. O cenário funcional da spec fica pendente por ausência de cenário, decisão de 09/12/2026.",
+  "unit_passed": "9",
+  "unit_failed": "0",
+  "atc_p1": "0",
+  "atc_p2": "0",
+  "atc_p3": "3",
+  "atc_p4": "0",
+  "atc_variant": "Variante do customizing do sistema",
+  "atc_worklist_id": "002248379B461FE1BD82B08197C1D04C",
+  "parecer": "ABAP Unit 9/9 sem alerta e ATC sem prioridade 1 e 2. Os três P3 são o buffer inicial das tabelas de customizing e ficam justificados. O cenário funcional da especificação não rodou, por ausência de cenário.",
+  "bugs": "Nenhum",
+  "divergencias": "Os testes informados na especificação não foram executados. Decisão de 09/12/2026: não há cenário, e isso será feito depois. O ABAP Unit cobre as regras puras e não substitui a grade nem o arquivo no mandante 110.",
+  "objetos": [
+    { "tipo": "PROG", "objeto": "ZMMR_FORECAST_SEMANAL", "tool": "adt_run_tests", "resultado": "9/9 sem alerta" },
+    { "tipo": "PROG", "objeto": "ZMMR_FORECAST_SEMANAL", "tool": "adt_run_atc", "resultado": "Sem achado" },
+    { "tipo": "TABL", "objeto": "ZMMT_GAP020_EMP", "tool": "adt_run_atc", "resultado": "1 P3" },
+    { "tipo": "TABL", "objeto": "ZMMT_GAP020_TPO", "tool": "adt_run_atc", "resultado": "1 P3" },
+    { "tipo": "TABL", "objeto": "ZMMT_GAP020_AMB", "tool": "adt_run_atc", "resultado": "1 P3" },
+    { "tipo": "DTEL", "objeto": "ZMME_FOREC_CODE", "tool": "adt_run_atc", "resultado": "Sem achado" },
+    { "tipo": "DTEL", "objeto": "ZMME_DIR_PATH", "tool": "adt_run_atc", "resultado": "Sem achado" },
+    { "tipo": "DTEL", "objeto": "ZMME_FORECAST_WKS", "tool": "adt_run_atc", "resultado": "Sem achado" }
+  ],
+  "unit_tests": [
+    { "title": "LTCL_FORECAST → TEST_DE_PARA_COLUMNS", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_DE_PARA_COLUMNS, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_EMPTY_ORDER_TYPE", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_EMPTY_ORDER_TYPE, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_FLAG_SIM_NAO", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_FLAG_SIM_NAO, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_IPI_BY_DATE", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_IPI_BY_DATE, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_MONDAY_ADDS_SEVEN", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_MONDAY_ADDS_SEVEN, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_PERIOD_LATE_AND_WEEK", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_PERIOD_LATE_AND_WEEK, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_QTY_BLANK_ZERO_AND_HALF", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_QTY_BLANK_ZERO_AND_HALF, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_TUESDAY_NEXT_MONDAY", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_TUESDAY_NEXT_MONDAY, executionTime 0, sem alerta." },
+    { "title": "LTCL_FORECAST → TEST_WEEK_WITHIN_24", "object": "ZMMR_FORECAST_SEMANAL (PROG)", "status": "Passed", "duration": "0 s", "evidence": "adt_run_tests: testMethod TEST_WEEK_WITHIN_24, executionTime 0, sem alerta." }
+  ],
+  "atc_findings": [
+    { "objeto": "ZMMT_GAP020_EMP", "prioridade": "P3", "check": "Verificação dos atributos tabela", "mensagem": "Tpo.armazenamento buffer é inicial, mas classe entrega é C. Classe C permanece: a tabela é de customizing, SM30." },
+    { "objeto": "ZMMT_GAP020_TPO", "prioridade": "P3", "check": "Verificação dos atributos tabela", "mensagem": "Tpo.armazenamento buffer é inicial, mas classe entrega é C. Classe C permanece: a tabela é de customizing, SM30." },
+    { "objeto": "ZMMT_GAP020_AMB", "prioridade": "P3", "check": "Verificação dos atributos tabela", "mensagem": "Tpo.armazenamento buffer é inicial, mas classe entrega é C. Classe C permanece: a tabela é de customizing, SM30." }
+  ],
+  "scenarios": [
+    {
+      "id": "UNIT",
+      "title": "Regras puras",
+      "spec": "Semana, De/Para, tipo vazio, Sim/Não, IPI e horizonte de 24 semanas.",
+      "fonte": "ABAP Unit · LTCL_FORECAST",
+      "entrada": "Datas e quantidades fixas nos métodos de teste.",
+      "esperado": "Nove métodos sem alerta.",
+      "obtido": "9 métodos, nenhum alerta, executionTime 0 s.",
+      "status": "Passou",
+      "evidence": "adt_run_tests em ZMMR_FORECAST_SEMANAL, 09/12/2026. XML sem elemento alerts."
+    },
+    {
+      "id": "FUNC",
+      "title": "Cenário funcional da especificação",
+      "spec": "Executar a transação com massa de pedido, conferir a grade e o arquivo gerado.",
+      "fonte": "Usuário · 09/12/2026",
+      "entrada": "Sem cenário disponível.",
+      "esperado": "Grade e arquivo conferidos contra a spec.",
+      "obtido": "Não executado. Será feito quando houver cenário.",
+      "status": "Pendente",
+      "evidence": "Decisão do usuário em 09/12/2026: os testes da spec ficam para depois por ausência de cenário."
+    }
+  ],
+  "dumps": [],
+  "aderencias": [
+    { "id": "UNIT", "esperado": "Regras puras verdes", "evidencia": "adt_run_tests · 9 métodos sem alerta", "aderencia": "Sim" },
+    { "id": "ATC", "esperado": "P1 e P2 iguais a zero", "evidencia": "adt_run_atc · worklist 002248379B461FE1BD82B08197C1D04C · P1 0 P2 0 P3 3", "aderencia": "Sim" },
+    { "id": "FUNC", "esperado": "Cenário funcional da spec", "evidencia": "Não executado por ausência de cenário", "aderencia": "Pendente" }
+  ]
+}

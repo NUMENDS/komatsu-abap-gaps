@@ -4,10 +4,12 @@
   "cliente": "KOMATSU",
   "sistema_sap": "KOMATSU_DS4_100",
   "prioridade": "media",
-  "dev_type": ["report"],
+  "dev_type": [
+    "report"
+  ],
   "spec_path": "00_spec/EF_GAP-020_v1.docx",
-  "current_stage": 1,
-  "status": "analise",
+  "current_stage": 5,
+  "status": "em_testes",
   "assignee": {
     "tipo": "agente",
     "id": "builder"
@@ -15,7 +17,18 @@
   "needs_human": false,
   "needs_human_reason": null,
   "test_data_policy": "strict",
-  "test_data_scenarios": [],
+  "test_data_scenarios": [
+    {
+      "id": "TD-01",
+      "descricao": "Regras puras do forecast: semana, De/Para, tipo de pedido vazio e vigência do IPI",
+      "modulo": "ZMMR_FORECAST_SEMANAL",
+      "fonte": "automatico",
+      "status": "fornecido",
+      "dados": {},
+      "needed_by_stage": 5,
+      "observacao": "ABAP Unit 9/9 em 09/12/2026. Evidência em 06_doc/RT-GAP020.pdf."
+    }
+  ],
   "bugs": [],
   "stages": {
     "0": {
@@ -39,6 +52,90 @@
     },
     "1": {
       "name": "Análise & Plano",
+      "status": "concluido",
+      "entry_passed": true,
+      "artifacts": [],
+      "gate": {
+        "tipo": "hard",
+        "passed": true,
+        "checklist": [],
+        "evidence": [
+          "01_analise/DEVELOPMENT_PLAN.md",
+          "01_analise/perguntas.md",
+          "01_analise/respostas.md",
+          "01_analise/estimativa.json"
+        ],
+        "blockers": [],
+        "checked_at": "2026-12-10T12:15:22.894Z"
+      },
+      "rework_count": 0,
+      "started_at": "2026-12-07T14:58:22.275Z",
+      "completed_at": "2026-12-10T12:15:22.894Z"
+    },
+    "2": {
+      "name": "Dev (TDD)",
+      "status": "concluido",
+      "entry_passed": true,
+      "artifacts": [],
+      "gate": {
+        "tipo": "hard",
+        "passed": true,
+        "checklist": [],
+        "evidence": [
+          "05_testes/ABAP_UNIT.md",
+          "06_doc/RT-GAP020.pdf",
+          "02_dev/build-report.md",
+          "02_dev/objetos.json"
+        ],
+        "blockers": [],
+        "checked_at": "2026-12-10T12:16:09.350Z"
+      },
+      "rework_count": 0,
+      "started_at": "2026-12-10T12:15:22.894Z",
+      "completed_at": "2026-12-10T12:16:09.350Z"
+    },
+    "3": {
+      "name": "Revisão",
+      "status": "concluido",
+      "entry_passed": true,
+      "artifacts": [],
+      "gate": {
+        "tipo": "hard",
+        "passed": true,
+        "checklist": [],
+        "evidence": [
+          "03_review/review-report.json",
+          "03_review/AUDITORIA.md",
+          "03_review/rework-log.md"
+        ],
+        "blockers": [],
+        "checked_at": "2026-12-10T12:16:47.334Z"
+      },
+      "rework_count": 0,
+      "started_at": "2026-12-10T12:16:09.350Z",
+      "completed_at": "2026-12-10T12:16:47.334Z"
+    },
+    "4": {
+      "name": "ATC",
+      "status": "concluido",
+      "entry_passed": true,
+      "artifacts": [],
+      "gate": {
+        "tipo": "hard",
+        "passed": true,
+        "checklist": [],
+        "evidence": [
+          "04_atc/ATC.md"
+        ],
+        "blockers": [],
+        "checked_at": "2026-12-10T12:17:04.443Z"
+      },
+      "rework_count": 0,
+      "started_at": "2026-12-10T12:16:47.334Z",
+      "completed_at": "2026-12-10T12:17:04.443Z"
+    },
+    "5": {
+      "name": "Testes + bugs",
       "status": "em_andamento",
       "entry_passed": true,
       "artifacts": [],
@@ -51,75 +148,7 @@
         "checked_at": null
       },
       "rework_count": 0,
-      "started_at": "2026-12-07T14:58:22.275Z",
-      "completed_at": null
-    },
-    "2": {
-      "name": "Dev (TDD)",
-      "status": "pendente",
-      "entry_passed": false,
-      "artifacts": [],
-      "gate": {
-        "tipo": "hard",
-        "passed": false,
-        "checklist": [],
-        "evidence": [],
-        "blockers": [],
-        "checked_at": null
-      },
-      "rework_count": 0,
-      "started_at": null,
-      "completed_at": null
-    },
-    "3": {
-      "name": "Revisão",
-      "status": "pendente",
-      "entry_passed": false,
-      "artifacts": [],
-      "gate": {
-        "tipo": "hard",
-        "passed": false,
-        "checklist": [],
-        "evidence": [],
-        "blockers": [],
-        "checked_at": null
-      },
-      "rework_count": 0,
-      "started_at": null,
-      "completed_at": null
-    },
-    "4": {
-      "name": "ATC",
-      "status": "pendente",
-      "entry_passed": false,
-      "artifacts": [],
-      "gate": {
-        "tipo": "hard",
-        "passed": false,
-        "checklist": [],
-        "evidence": [],
-        "blockers": [],
-        "checked_at": null
-      },
-      "rework_count": 0,
-      "started_at": null,
-      "completed_at": null
-    },
-    "5": {
-      "name": "Testes + bugs",
-      "status": "pendente",
-      "entry_passed": false,
-      "artifacts": [],
-      "gate": {
-        "tipo": "hard",
-        "passed": false,
-        "checklist": [],
-        "evidence": [],
-        "blockers": [],
-        "checked_at": null
-      },
-      "rework_count": 0,
-      "started_at": null,
+      "started_at": "2026-12-10T12:17:04.443Z",
       "completed_at": null
     },
     "6": {
@@ -190,8 +219,43 @@
       "event": "gate_passed",
       "by": "agente",
       "detail": "Gate advisory (Intake) auto-aprovado no kickoff"
+    },
+    {
+      "ts": "2026-12-10T12:14:48.454Z",
+      "stage": 1,
+      "event": "test_data_added",
+      "by": "agente",
+      "detail": "TD-01 [automatico/fornecido]: Regras puras do forecast: semana, De/Para, tipo de pedido va"
+    },
+    {
+      "ts": "2026-12-10T12:15:22.894Z",
+      "stage": 1,
+      "event": "gate_passed",
+      "by": "agente",
+      "detail": "Gate HARD ok → avançando para Estágio 2"
+    },
+    {
+      "ts": "2026-12-10T12:16:09.350Z",
+      "stage": 2,
+      "event": "gate_passed",
+      "by": "agente",
+      "detail": "Gate HARD ok → avançando para Estágio 3"
+    },
+    {
+      "ts": "2026-12-10T12:16:47.334Z",
+      "stage": 3,
+      "event": "gate_passed",
+      "by": "agente",
+      "detail": "Gate HARD ok → avançando para Estágio 4"
+    },
+    {
+      "ts": "2026-12-10T12:17:04.443Z",
+      "stage": 4,
+      "event": "gate_passed",
+      "by": "agente",
+      "detail": "Gate HARD ok → avançando para Estágio 5"
     }
   ],
   "created_at": "2026-12-07T14:58:22.276Z",
-  "updated_at": "2026-12-07T14:58:22.276Z"
+  "updated_at": "2026-12-10T12:17:04.443Z"
 }

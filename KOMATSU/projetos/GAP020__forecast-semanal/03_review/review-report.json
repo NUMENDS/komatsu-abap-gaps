@@ -1,0 +1,29 @@
+{
+  "gap": "GAP020",
+  "data": "2026-12-09",
+  "fonte": "03_review/AUDITORIA.md",
+  "findings_bloqueantes_abertos": 0,
+  "findings": [
+    {
+      "id": "F1",
+      "severidade": "alta",
+      "status": "justificado",
+      "titulo": "O arquivo calcula a faixa firme",
+      "justificativa": "A spec manda a posição do modelo 1204 (1).xls e proíbe cálculo dinâmico. O modelo não foi fornecido. O corte gv_weeks DIV 2 permanece documentado e não foi inventada outra posição."
+    },
+    {
+      "id": "F2",
+      "severidade": "media",
+      "status": "aberto",
+      "titulo": "A semana ISO da grade fica só na dica da coluna",
+      "justificativa": "No arquivo a linha ISO existe. Na grade o número fica na dica."
+    },
+    {
+      "id": "F3",
+      "severidade": "baixa",
+      "status": "aberto",
+      "titulo": "M-02 em português omite a palavra configurado",
+      "justificativa": "O gatilho da mensagem está certo. O texto da T100 não traz a palavra da spec."
+    }
+  ]
+}

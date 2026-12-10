@@ -12,28 +12,28 @@
     "fingerprint": "sha256:31ebb6286de46a0b72c2e310805f8e295bd0781c7ae7f3878719e563f04a3722",
     "approved": true
   },
-  "last_successful_sync_at": "2026-12-07T21:03:04Z",
+  "last_successful_sync_at": "2026-12-09T21:34:00Z",
   "stories": [
     {
       "sync_id": "forecast-semanal-arquivo",
       "issue_key": "KS-289",
-      "summary": "Consultar o forecast semanal e gerar o arquivo por fornecedor",
+      "summary": "[GAP-020] Consultar o forecast semanal e gerar o arquivo por fornecedor",
       "plan_reference": "Entendimento",
-      "last_synced_hash": "sha256:8ce463d2099c603cd3211ed4b5d327d518e9f712e06a054f91086423744876ee"
+      "last_synced_hash": "sha256:fd817de342dd229a323de1afd7f5ac1fbfe396c8bc619858dd68a7c0e9d86b4b"
     },
     {
       "sync_id": "parametros-sm30",
       "issue_key": "KS-290",
       "summary": "[GAP-020] Manter empresas, tipos de pedido e diretório do forecast",
       "plan_reference": "Objetos",
-      "last_synced_hash": "sha256:60bea5b66e382dac37d038a5e253a9062720e2726366da7a5eae8cdd9a348bc6"
+      "last_synced_hash": "sha256:9d91dc8a71d83f41fd7e9e025bc5b74578f0579c5df263275cb8645fe96af44f"
     },
     {
       "sync_id": "custom-fields-centro-produto",
       "issue_key": "KS-291",
       "summary": "[GAP-020] Publicar Revisão, Rese e Recof no centro do produto",
       "plan_reference": "Custom fields",
-      "last_synced_hash": "sha256:2750a62b6233eadf7c40dc66d61410282f1a4d2461c8494eb08ae6dcd4550e76"
+      "last_synced_hash": "sha256:bd7c2035ef80f59500fa8f699a2f876ae30d8dee54ccc98eb99c5ff652e06fd2"
     }
   ],
   "conflicts": []
