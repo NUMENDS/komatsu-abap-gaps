@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FactoryPanel, FactoryShell } from "../../src/FactoryShell";
-import { gapTheme, stageProgressLabel, stageWorkLabel } from "../../src/shared-gap-ui";
+import { gapTheme, stageProgressLabel } from "../../src/shared-gap-ui";
 import { CommitAction } from "./CommitAction";
 import { AnalysisPanel, PlanPanel, TasksPanel } from "./GapPanels";
 import { GapProgress } from "./GapProgress";
@@ -84,7 +84,7 @@ function Overview({ gap, openStage }: { gap: GapDetailData; openStage: (stage: s
         <button type="button" className="ct-stage-link" onClick={() => openStage(stage.number)}>
           <span><strong>{stage.name}</strong><span aria-hidden="true">↗</span></span>
           <span className="ct-sr-only">Abrir tarefas desta etapa</span>
-          <small>{stage.artifacts?.deliveries?.length && stage.progress === stage.officialStatus ? "Oficial: " : ""}{stageWorkLabel(stage.progress, stage.officialStatus)}
+          <small>{stage.artifacts?.deliveries?.length && stage.progress === stage.officialStatus ? "Oficial: " : ""}{stageProgressLabel(stage.progress)}
             {stage.progress !== stage.officialStatus && ` · Oficial: ${stageProgressLabel(stage.officialStatus)}`}
           </small>
           {stage.percent !== null && stage.tasks

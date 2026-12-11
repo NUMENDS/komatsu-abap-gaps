@@ -70,6 +70,11 @@ export function stageProgress(status: string): StageProgress {
   return "pending";
 }
 
+export function stageProgressFromTasks(total: number, completed: number): StageProgress {
+  if (total === 0) return "pending";
+  return completed >= total ? "completed" : "inProgress";
+}
+
 export function stageProgressLabel(progress: StageProgress): string {
   if (progress === "completed") return "Concluído";
   if (progress === "inProgress") return "Em andamento";
@@ -77,11 +82,6 @@ export function stageProgressLabel(progress: StageProgress): string {
   if (progress === "validating") return "Validando no SAP";
   if (progress === "blocked") return "Bloqueado";
   return "Pendente";
-}
-
-export function stageWorkLabel(progress: StageProgress, officialProgress: StageProgress): string {
-  if (progress === "completed" && officialProgress !== "completed") return "Tarefas concluídas";
-  return stageProgressLabel(progress);
 }
 
 export function progressColor(progress: StageProgress, colors: ThemeColors): string {

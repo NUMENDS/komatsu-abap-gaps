@@ -1,5 +1,5 @@
 import type { GapStage } from "../../src/shared-gap-ui";
-import { stageProgress } from "../../src/shared-gap-ui";
+import { stageProgress, stageProgressFromTasks } from "../../src/shared-gap-ui";
 import { callFactoryTool } from "../../src/factory-api";
 import type { WizardHost } from "../../src/wizard-host";
 import type { TowerProgress } from "./tower-progress";
@@ -51,19 +51,10 @@ export function getTowerStages(gap: Pick<GapCardData, "stages" | "progress">) {
   return gap.stages.map((stage) => {
     const officialStatus = stageProgress(stage.status);
     const tasks = gap.progress?.tasksByStage?.[stage.number];
-    let progress = officialStatus;
-    let percent = null;
-    if (tasks && tasks.total > 0) {
-      if (tasks.completed === tasks.total) {
-        progress = "completed";
-        percent = 100;
-      } else {
-        if (officialStatus === "pending" && (tasks.active > 0 || tasks.completed > 0)) {
-          progress = "inProgress";
-        }
-        percent = Math.min(99, Math.round((100 * tasks.completed) / tasks.total));
-      }
-    }
+    const progress = stageProgressFromTasks(tasks?.total ?? 0, tasks?.completed ?? 0);
+    const percent = tasks && tasks.total > 0
+      ? progress === "completed" ? 100 : Math.min(99, Math.round((100 * tasks.completed) / tasks.total))
+      : null;
     return {
       number: stage.number,
       name: stage.name,
