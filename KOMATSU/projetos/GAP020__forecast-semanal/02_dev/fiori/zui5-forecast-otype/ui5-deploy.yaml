@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+
+specVersion: "4.0"
+metadata:
+  name: zmm.forecast.zui5forecastotype
+type: application
+builder:
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        ignoreCertErrors: true
+        target:
+          url: https://vhkdbds4ci.sap.komatsu.com.br:44300
+          client: "100"
+        app:
+          name: ZUI5_FCST_OTYPE
+          description: Forecast order type
+          package: ZPKG_T1_MM_PURCHASE_ORDER
+          transport: DS4K900805
+        exclude:
+          - /test/

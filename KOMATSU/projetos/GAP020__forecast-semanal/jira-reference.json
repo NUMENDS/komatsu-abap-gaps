@@ -9,10 +9,10 @@
   },
   "plan": {
     "source": "KOMATSU/projetos/GAP020__forecast-semanal/01_analise/DEVELOPMENT_PLAN.md",
-    "fingerprint": "sha256:31ebb6286de46a0b72c2e310805f8e295bd0781c7ae7f3878719e563f04a3722",
+    "fingerprint": "sha256:39b87ca633da69cfd8f97a1f4cbad015c57c706b02f435f154a23ca2b17a0bba",
     "approved": true
   },
-  "last_successful_sync_at": "2026-12-09T21:34:00Z",
+  "last_successful_sync_at": "2026-12-10T18:00:15Z",
   "stories": [
     {
       "sync_id": "forecast-semanal-arquivo",
@@ -34,6 +34,27 @@
       "summary": "[GAP-020] Publicar Revisão, Rese e Recof no centro do produto",
       "plan_reference": "Custom fields",
       "last_synced_hash": "sha256:bd7c2035ef80f59500fa8f699a2f876ae30d8dee54ccc98eb99c5ff652e06fd2"
+    },
+    {
+      "sync_id": "fiori-launchpad",
+      "issue_key": "KS-303",
+      "summary": "[GAP-020] Abrir o forecast semanal no Fiori Launchpad",
+      "plan_reference": "Fiori",
+      "last_synced_hash": "sha256:294bc335ec4d82a162637a3bc544e004c7d49819be921f4adba252058818287f"
+    },
+    {
+      "sync_id": "transacoes-sm30",
+      "issue_key": "KS-307",
+      "summary": "[GAP-020] Abrir as tabelas SM30 do forecast por transação",
+      "plan_reference": "Transações SM30",
+      "last_synced_hash": "sha256:27320eb424036f1a7ead499d3574b879f542a3c4075d2e0b691e3a297f9002b5"
+    },
+    {
+      "sync_id": "app-rap-parametros",
+      "issue_key": "KS-311",
+      "summary": "[GAP-020] Manter os parâmetros do forecast no app Fiori",
+      "plan_reference": "App RAP das tabelas SM30",
+      "last_synced_hash": "sha256:8c63f6a5868ccb899ce496965f070615476629bdb0ae291fcd1efb53b937d8d0"
     }
   ],
   "conflicts": []

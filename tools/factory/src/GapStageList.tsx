@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { TaskRow, capitalizeInitial, progressColor, stageProgress, stageProgressLabel, stageWorkLabel } from "./shared-gap-ui";
+import { TaskRow, capitalizeInitial, progressColor, stageProgress, stageProgressFromTasks, stageProgressLabel } from "./shared-gap-ui";
 import type { GapStage, TaskAction, ThemeColors } from "./shared-gap-ui";
 import "./gap-stage-list.css";
 
@@ -48,16 +48,16 @@ export function GapStageList({
   return <ol className="gap-stage-list" aria-label="Etapas do GAP">
     {gap.stages.map((stage) => {
       const officialProgress = stageProgress(stage.status);
-      const progress = stageProgressOverrides?.[stage.number] ?? officialProgress;
+      const tasks = stage.tasks ?? [];
+      const done = tasks.filter((task) => stageProgress(task.status) === "completed").length;
+      const progress = stageProgressOverrides?.[stage.number] ?? stageProgressFromTasks(tasks.length, done);
       const isCurrent = stage === current;
       const completed = progress === "completed";
       const currentHighlight = isCurrent && !completed;
       const currentBorder = completed ? colors.success : colors.accent;
       const openByDefault = defaultOpenStage === undefined ? isCurrent : defaultOpenStage === stage.number;
       const color = progress === "inProgress" ? colors.warning : progressColor(progress, colors);
-      const tasks = stage.tasks ?? [];
       const deliveries = stageDeliveries?.[stage.number] ?? 0;
-      const done = tasks.filter((task) => stageProgress(task.status) === "completed").length;
       const key = `${gap.gapId}:${stage.number}`;
       const panelId = `${listId}-${stage.number}`;
       const open = expansion.isOpen(key, openByDefault);
@@ -83,7 +83,7 @@ export function GapStageList({
             </span>}
             <span className="gap-stage-status" style={{ color }}>
               {progress === "inProgress" && <span aria-hidden="true">⟳ </span>}
-              {deliveries > 0 && progress === officialProgress ? "Oficial: " : ""}{stageWorkLabel(progress, officialProgress)}
+              {deliveries > 0 && progress === officialProgress ? "Oficial: " : ""}{stageProgressLabel(progress)}
             </span>
             {progress !== officialProgress && <span className="gap-stage-status" style={{ color: colors.muted }}>
               Oficial: {stageProgressLabel(officialProgress)}

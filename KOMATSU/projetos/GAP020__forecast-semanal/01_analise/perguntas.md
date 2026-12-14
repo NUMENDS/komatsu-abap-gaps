@@ -66,3 +66,7 @@ Decisão: qual é a request.
 Seção 8 cita documentos do ambiente da seção 1, por exemplo o pedido 4500000030, o fornecedor 17300001 e o centro 1710. A política registrada no GAP está estrita: o desenvolvimento não avança sem essa massa.
 
 Decisão: esses documentos existem no sistema escolhido em Q1, ou o funcional vai informar a massa equivalente.
+
+## Pendência SE63 — ZMME_AMBIENTE
+
+O inglês está gravado (DD04T, idioma E): descrição Forecast environment, rótulos Env. code, Environment, Forecast environment. O português (idioma P) ficou só com a descrição em inglês e os rótulos vazios. A gravação pelo ADT não atualizou o idioma P. Traduzir na SE63: descrição Ambiente do forecast; curto Ambiente; médio Ambiente forecast; longo e cabeçalho Ambiente do forecast.

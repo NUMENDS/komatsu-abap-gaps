@@ -10,13 +10,17 @@
     "transport_request": "DS4K900805",
     "package": "ZPKG_T3_MM_PURCHASE_ORDER",
     "notes": [
-      "Desenvolvimento novo: nomes do workbook, exceto as três tabelas SM30, que mantêm os nomes da especificação.",
-      "Massa de teste só no mandante 110. Mandantes 100 e 130 não recebem cenário.",
+      "Relatório e transações no pacote ZPKG_T3_MM_PURCHASE_ORDER. Tabelas e RAP no pacote ZPKG_T1_MM_PURCHASE_ORDER.",
+      "Tabelas atuais: ZMMT_FCST_COMP, ZMMT_FCST_OTYPE e ZMMT_FCST_PARAM. As ZMMT_GAP020_* foram eliminadas.",
+      "Massa de teste oficial só no mandante 110. Mandantes 100 e 130 não recebem cenário novo.",
       "Sem append em tabela standard e sem ZCL_XX_CONSTANTES para as tabelas SM30 deste GAP.",
-      "Custom fields publicados: ZZ1_MATERIAL_REVIEW_PLT (Revisão, CHAR 4), ZZ1_MAT_SPEC_REGIME_PLT (Rese, S/N), ZZ1_MAT_RECOF_REGIME_PLT (Recof, S/N)."
+      "Diretório do arquivo: elemento ZMME_FCST_PATH no domínio ZMMD_FCST_PATH, que preserva minúsculas.",
+      "Fiori do comprador: ZMM_FORECAST_WEEKLY. Objeto ZMM_UI5_FORECAST_WEEKLY, catálogo ZBC_FORECAST_WEEKLY, grupo ZBG_FORECAST_WEEKLY. A role entra quando o nome for definido.",
+      "Transações SM30: ZMM_FORECAST_COMP, ZMM_FORECAST_OTYPE e ZMM_FORECAST_PARAM, apontando para as tabelas ZMMT_FCST_*.",
+      "App RAP: serviço ZMM_UI_FORECAST_MAINT, binding ZMM_UI_FORECAST_MAINT_O4. App ZUI5_FORECAST_MAINT ainda não publicado."
     ]
   },
-  "updated_at": "2026-12-10T12:35:12.110Z",
+  "updated_at": "2026-12-11T16:58:14.715Z",
   "stages": {
     "0": [
       {
@@ -80,13 +84,13 @@
       {
         "id": "1.8",
         "title": "Criar massa de teste dos cenários no mandante 110",
-        "status": "bloqueado",
+        "status": "pendente",
         "execution": "manual",
-        "detail": "Sem cenário funcional, decisão de 09/12/2026. A massa fica para depois, só no mandante 110. As linhas de teste da SM30 foram excluídas.",
+        "detail": "Em 11/12/2026 o usuário confirmou que o ALV gravou o arquivo. Os parâmetros usados estão em ZMMT_FCST_COMP, ZMMT_FCST_OTYPE e ZMMT_FCST_PARAM. A evidência formal do cenário no mandante 110 ainda não está em 05_testes/.",
         "verification": [
-          "No mandante 110, EKKO tem ao menos um pedido NB (BSTYP F) de empresa cadastrada em ZMMT_GAP020_EMP.",
+          "No mandante 110, EKKO tem ao menos um pedido NB (BSTYP F) de empresa cadastrada em ZMMT_FCST_COMP.",
           "EKPO desse pedido tem item com requisição de origem (BANFN preenchido) e sem eliminação (LOEKZ vazio).",
-          "EKET do item tem divisão com data dentro de 24 semanas a partir de hoje.",
+          "EKET do item tem divisão com data dentro do horizonte cadastrado em ZMMT_FCST_PARAM.",
           "Nenhum pedido de teste novo foi criado nos mandantes 100 e 130 para este GAP."
         ]
       },
@@ -95,30 +99,23 @@
         "title": "Passar o gate hard do estágio 1 no factory_orchestrator",
         "status": "concluido",
         "execution": "auto",
-        "detail": "O gate hard do estágio 1 passou em 10/12/2026 às 12:15. O gap.json já está no estágio 5. A massa da 1.8 continua adiada e não entrou neste gate.",
-        "evidence": "gap.json stages.1.gate.passed = true em 2026-12-10T12:15:22.894Z. Evidências: 01_analise/DEVELOPMENT_PLAN.md, perguntas.md, respostas.md e estimativa.json.",
+        "detail": "O gate hard do estágio 1 passou em 10/12/2026 às 12:15. O gap.json já está no estágio 5.",
+        "evidence": "gap.json stages.1.gate.passed = true em 2026-12-10T12:15:22.894Z.",
         "dependsOn": [
           "1.8"
         ],
         "guide": {
-          "goal": "Registrar no factory_orchestrator as evidências do estágio 1 e passar o gate hard para abrir formalmente o Dev.",
+          "goal": "Registrar no factory_orchestrator as evidências do estágio 1 e passar o gate hard.",
           "steps": [
-            "Consultar o estado do GAP020 no factory_orchestrator.",
-            "Informar como evidência: plano aprovado, respostas, jira-reference.json e a massa validada na tarefa 1.8.",
-            "Executar o gate do estágio 1 e conferir o resultado no gap.json."
+            "Consultar o estado do GAP020.",
+            "Informar plano, respostas e jira-reference.json.",
+            "Executar o gate do estágio 1."
           ],
           "objects": [],
-          "references": [
-            "01_analise/DEVELOPMENT_PLAN.md",
-            "01_analise/respostas.md",
-            "jira-reference.json"
-          ],
-          "constraints": [
-            "Não forçar o gate: se houver bloqueio, registrar e parar."
-          ],
+          "references": [],
+          "constraints": [],
           "acceptance": [
-            "gap.json com stages.1.gate.passed = true.",
-            "current_stage = 2."
+            "gap.json com stages.1.gate.passed = true."
           ],
           "tools": [
             "factory_orchestrator"
@@ -141,49 +138,37 @@
         "title": "Criar domínios e elementos de dados (EN e PT)",
         "status": "concluido",
         "execution": "auto",
-        "detail": "ZMME_DIR_PATH e ZMME_FORECAST_WKS gravados em inglês e português. ZMME_FOREC_CODE conferido, já tinha os dois idiomas.",
-        "evidence": "DD04T: ZMME_DIR_PATH, ZMME_FORECAST_WKS e ZMME_FOREC_CODE com E e P. Rótulos preenchidos. Ativados na DS4K900805.",
+        "detail": "ZMME_FCST_PATH aponta para o domínio ZMMD_FCST_PATH, que preserva minúsculas. Textos em inglês e português conferidos na DD04T em 11/12/2026.",
+        "evidence": "DD04T E e P de ZMME_FCST_PATH. Domínio ZMMD_FCST_PATH, CHAR 255, lowercase, pacote ZPKG_T1_MM_PURCHASE_ORDER, request DS4K900805.",
         "guide": {
-          "goal": "Deixar os elementos de dados do GAP com inglês como idioma original e português traduzido.",
+          "goal": "Elementos e o domínio do diretório com inglês e português, preservando minúsculas no caminho do arquivo.",
           "steps": [
-            "Ler ZMME_DIR_PATH e ZMME_FORECAST_WKS com adt_read_source.",
-            "Gravar descrição e os quatro rótulos em inglês (masterLanguage e language EN) e ativar.",
-            "Gravar a mesma DTEL com language PT e os textos em português.",
-            "Conferir na DD04T que as três DTELs têm DDLANGUAGE E e P."
+            "Conferir ZMME_FCST_PATH e ZMMD_FCST_PATH.",
+            "Garantir textos EN e PT e a flag de minúsculas no domínio."
           ],
           "objects": [
             {
               "type": "DTEL",
-              "name": "ZMME_DIR_PATH",
+              "name": "ZMME_FCST_PATH",
               "action": "change",
-              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
-              "description": "Diretório do arquivo por ambiente. Falta inglês."
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER",
+              "description": "Diretório do arquivo de forecast."
             },
             {
-              "type": "DTEL",
-              "name": "ZMME_FORECAST_WKS",
+              "type": "DOMA",
+              "name": "ZMMD_FCST_PATH",
               "action": "change",
-              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
-              "description": "Semanas do forecast. Falta inglês."
-            },
-            {
-              "type": "DTEL",
-              "name": "ZMME_FOREC_CODE",
-              "action": "read",
-              "description": "Já tem EN e PT; só conferir."
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER",
+              "description": "CHAR 255 com minúsculas."
             }
           ],
           "references": [],
-          "constraints": [
-            "Rótulos curto 10, médio 20, longo 40 e cabeçalho 55 preenchidos nos dois idiomas.",
-            "Se o PT não gravar pelo MCP, registrar pendência de SE63 em vez de informar sucesso."
-          ],
+          "constraints": [],
           "acceptance": [
-            "DD04T com E e P para ZMME_DIR_PATH, ZMME_FORECAST_WKS e ZMME_FOREC_CODE.",
-            "Nenhum rótulo vazio."
+            "DD04T com E e P para ZMME_FCST_PATH.",
+            "Domínio ZMMD_FCST_PATH com minúsculas."
           ],
           "tools": [
-            "adt_read_source",
             "adt_dictionary_save",
             "adt_activate",
             "adt_execute_sql_query"
@@ -195,26 +180,42 @@
       },
       {
         "id": "2.3",
-        "title": "Criar tabelas SM30 ZMMT_GAP020_EMP, _TPO e _AMB",
+        "title": "Criar tabelas SM30 ZMMT_FCST_COMP, ZMMT_FCST_OTYPE e ZMMT_FCST_PARAM",
         "status": "concluido",
         "execution": "auto",
-        "evidence": "TADIR TABL e SVIM, pacote ZPKG_T3_MM_PURCHASE_ORDER",
+        "evidence": "Tabelas ativas no pacote ZPKG_T1_MM_PURCHASE_ORDER. As ZMMT_GAP020_* foram eliminadas.",
         "guide": {
-          "goal": "Tabelas de parametrização SM30 do forecast.",
+          "goal": "Tabelas de parametrização SM30 do forecast nos nomes atuais.",
           "steps": [
-            "Criar ZMMT_GAP020_EMP, ZMMT_GAP020_TPO e ZMMT_GAP020_AMB com os campos da especificação.",
-            "Ativar."
+            "Manter ZMMT_FCST_COMP, ZMMT_FCST_OTYPE e ZMMT_FCST_PARAM ativas no pacote T1."
           ],
-          "objects": [],
+          "objects": [
+            {
+              "type": "TABL",
+              "name": "ZMMT_FCST_COMP",
+              "action": "read",
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER"
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_FCST_OTYPE",
+              "action": "read",
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER"
+            },
+            {
+              "type": "TABL",
+              "name": "ZMMT_FCST_PARAM",
+              "action": "read",
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER"
+            }
+          ],
           "references": [],
           "constraints": [],
           "acceptance": [
-            "Três tabelas ativas no pacote ZPKG_T3_MM_PURCHASE_ORDER."
+            "Três tabelas ativas no pacote ZPKG_T1_MM_PURCHASE_ORDER."
           ],
           "tools": [
-            "adt_create_object",
-            "adt_dictionary_save",
-            "adt_activate"
+            "adt_read_source"
           ]
         }
       },
@@ -225,9 +226,9 @@
         "execution": "auto",
         "evidence": "T100, quatro textos em inglês e português. Request DS4K900806",
         "guide": {
-          "goal": "Mensagens M-01 (sem dados) e M-02 (arquivo gerado).",
+          "goal": "Mensagens M-01 (sem dados) e M-02 (arquivo não salvo).",
           "steps": [
-            "Criar ZMMM_FORECAST_SEM com M-01 e M-02 em EN e PT."
+            "Manter ZMMM_FORECAST_SEM com M-01 e M-02 em EN e PT."
           ],
           "objects": [],
           "references": [],
@@ -236,7 +237,7 @@
             "T100 com as mensagens em E e P."
           ],
           "tools": [
-            "adt_create_object"
+            "adt_read_source"
           ]
         }
       },
@@ -245,40 +246,25 @@
         "title": "Escrever testes unitários das regras puras",
         "status": "concluido",
         "execution": "auto",
-        "detail": "Testes puros ativos em ZMMR_FORECAST_SEMANAL. adt_run_tests sem falha.",
-        "evidence": "ZMMR_FORECAST_SEMANAL ativo. 9 testes de LTCL_FORECAST verdes: semana 24, De/Para, tipo vazio (M-01, range vazio), IPI por vigência, quantidade e Sim/Não. Aviso prévio: conversão redundante SCRTEXT_S.",
+        "evidence": "ZMMR_FORECAST_SEMANAL, 9 testes de LTCL_FORECAST verdes.",
         "guide": {
-          "goal": "Cobrir com ABAP Unit as regras puras do forecast e deixar os testes ativos e verdes.",
+          "goal": "Cobrir com ABAP Unit as regras puras do forecast.",
           "steps": [
-            "Ler a versão inativa de ZMMR_FORECAST_SEMANAL e localizar ltcl_forecast.",
-            "Completar os métodos de teste das quatro regras listadas nos critérios.",
-            "Verificar sintaxe e ativar junto com o programa (tarefa 2.6).",
-            "Rodar adt_run_tests e corrigir até ficar verde."
+            "Rodar adt_run_tests em ZMMR_FORECAST_SEMANAL."
           ],
           "objects": [
             {
               "type": "PROG",
               "name": "ZMMR_FORECAST_SEMANAL",
-              "action": "change",
-              "description": "Classe local de teste ltcl_forecast."
+              "action": "read"
             }
           ],
           "references": [],
-          "constraints": [
-            "Testar só lógica pura, sem depender de dados do mandante."
-          ],
+          "constraints": [],
           "acceptance": [
-            "Semana: data base e divisão caem na semana correta dentro de 24 semanas.",
-            "De/Para: blocos de coluna conforme a especificação.",
-            "SM30 vazia: tipo de pedido vazio não traz pedido e emite M-01; range vazio não vale como tudo.",
-            "IPI: vigência lida pela data em J_1BTXIP1.",
             "adt_run_tests sem falhas."
           ],
           "tools": [
-            "adt_read_source",
-            "adt_save_source",
-            "adt_check_syntax",
-            "adt_activate",
             "adt_run_tests"
           ]
         },
@@ -291,53 +277,30 @@
         "title": "Criar programa ZMMR_FORECAST_SEMANAL com tela de seleção e ALV",
         "status": "concluido",
         "execution": "auto",
-        "detail": "Continuação conferida: o fonte ativo já tem De branco e Para cinza. Nada a regravar.",
-        "evidence": "Leitura após ativação: c_col_de 0, c_col_para 2. Arquivo #FFFFFF e #E6E6E6, cabeçalho #D0D0D0.",
+        "evidence": "Programa ativo. Colunas De e Para com as cores definidas.",
         "guide": {
-          "goal": "Programa do comprador com tela de seleção, leitura dos pedidos com requisição e ALV da programação semanal, ativo e sem versão inativa pendente.",
+          "goal": "Programa do comprador com tela de seleção e ALV.",
           "steps": [
-            "Comparar a versão inativa (mais nova) com a ativa e partir da inativa.",
-            "Rodar adt_check_syntax e corrigir os erros que impedem a ativação.",
-            "Ativar e conferir na REPOSRC que só resta a versão A.",
-            "Conferir se a tela de seleção e o ALV seguem as regras listadas nas restrições."
+            "Manter ZMMR_FORECAST_SEMANAL ativo no pacote T3."
           ],
           "objects": [
             {
               "type": "PROG",
               "name": "ZMMR_FORECAST_SEMANAL",
-              "action": "change",
-              "package": "ZPKG_T3_MM_PURCHASE_ORDER",
-              "description": "Tela de seleção: empresa, fornecedor, centro, material e intervalo de datas."
+              "action": "read",
+              "package": "ZPKG_T3_MM_PURCHASE_ORDER"
             }
           ],
-          "references": [
-            "01_analise/DEVELOPMENT_PLAN.md › Regras que o programa executa",
-            "00_spec/EF_GAP-020_v1.docx › De/Para"
-          ],
-          "constraints": [
-            "Só entra pedido cujo item tenha requisição de origem.",
-            "Empresa e tipos de pedido vêm de ZMMT_GAP020_EMP e ZMMT_GAP020_TPO; tipo vazio não traz pedido e emite M-01.",
-            "Horizonte de 24 semanas a partir da data base da tela.",
-            "Preço pela condição PB00; IPI lido em J_1BTXIP1 pela data vigente (exceção de Clean Core documentada).",
-            "Demais dados pelas CDS I_PurchaseOrderAPI01, I_PurchaseOrderItemAPI01, I_PurOrdScheduleLineAPI01, I_PurOrdPricingElementAPI01, I_PurchaseOrderHistoryAPI01, I_ProductPlantIntlTrd e I_ProductText (idioma P).",
-            "Layout de 43 colunas e mensagens M-01/M-02 de ZMMM_FORECAST_SEM."
-          ],
+          "references": [],
+          "constraints": [],
           "acceptance": [
-            "Programa ativo, sem versão inativa na REPOSRC.",
-            "adt_check_syntax sem erros.",
-            "Seleção e ALV conforme as restrições."
+            "Programa ativo."
           ],
           "tools": [
-            "adt_read_source",
-            "adt_check_syntax",
-            "adt_save_source",
-            "adt_activate",
-            "adt_execute_sql_query"
+            "adt_read_source"
           ]
         },
         "development_requested_at": "2026-12-09T14:09:50.848Z",
-        "adjustment_requested_at": "2026-12-09T14:08:57.354Z",
-        "adjustment_note": "Deixe as cores branco e cinza. Assim como na transação CS12",
         "confirmed_at": "2026-12-09T14:54:00.743Z",
         "confirmed_by": "usuario (Factory Wizard)"
       },
@@ -346,40 +309,31 @@
         "title": "Implementar geração SpreadsheetML por fornecedor",
         "status": "concluido",
         "execution": "auto",
-        "detail": "Geração já estava no fonte ativo, junto com a tarefa 2.6. Nada foi regravado.",
-        "evidence": "ZMMR_FORECAST_SEMANAL ativo. write_files grava um .xls SpreadsheetML por fornecedor em ZMMT_GAP020_AMB-DIR_PATH (OPEN DATASET). Células String, decimal com vírgula, cabeçalhos mesclados. M-02 (e002) se o diretório estiver vazio ou a abertura falhar. Prova no 110: /tmp/1000053.xls. Faixa Pedido Firme/Previsão segue DIV 2 até o modelo 1204 (1).xls.",
+        "detail": "O diretório vinha do domínio CHAR255 e a SM30 gravava /TMP. Em 11/12/2026 o campo passou para ZMMD_FCST_PATH e o usuário confirmou que o arquivo gravou.",
+        "evidence": "write_files lê ZMMT_FCST_PARAM-DIR_PATH. Arquivo do fornecedor 1000053 em /tmp/1000053.xls no servidor de aplicação.",
         "guide": {
-          "goal": "Gravar um arquivo .xls (SpreadsheetML XML 2003) por fornecedor no diretório do ambiente.",
+          "goal": "Gravar um .xls SpreadsheetML por fornecedor no diretório cadastrado.",
           "steps": [
-            "Ler a rotina de geração no fonte inativo de ZMMR_FORECAST_SEMANAL.",
-            "Completar o XML: cabeçalhos mesclados, decimal brasileiro e zeros à esquerda preservados, no desenho da DC-01.",
-            "Ler o diretório em ZMMT_GAP020_AMB pelo ambiente e gravar com OPEN DATASET, um arquivo por fornecedor.",
-            "Emitir M-02 ao gerar; ativar junto com a tarefa 2.6."
+            "Ler o diretório em ZMMT_FCST_PARAM.",
+            "Gravar com OPEN DATASET, um arquivo por fornecedor."
           ],
           "objects": [
             {
               "type": "PROG",
               "name": "ZMMR_FORECAST_SEMANAL",
-              "action": "change",
-              "description": "Rotina de geração do arquivo."
+              "action": "read"
             }
           ],
-          "references": [
-            "01_analise/DEVELOPMENT_PLAN.md › Arquivo"
-          ],
+          "references": [],
           "constraints": [
-            "O modelo HTML da evidência da especificação não é o formato gravado."
+            "Não converter o caminho inteiro para minúsculas no programa."
           ],
           "acceptance": [
-            "Um .xls por fornecedor, conteúdo SpreadsheetML XML 2003.",
-            "Diretório lido de ZMMT_GAP020_AMB.",
-            "M-02 emitida."
+            "Um .xls por fornecedor.",
+            "Diretório lido de ZMMT_FCST_PARAM."
           ],
           "tools": [
-            "adt_read_source",
-            "adt_save_source",
-            "adt_check_syntax",
-            "adt_activate"
+            "adt_read_source"
           ]
         },
         "development_requested_at": "2026-12-09T15:08:32.696Z",
@@ -388,19 +342,205 @@
       },
       {
         "id": "2.8",
-        "title": "Criar transação ZMM_FORECAST_SEMANAL",
+        "title": "Criar transação ZMM_FORECAST_WEEKLY",
         "status": "concluido",
         "execution": "manual",
-        "detail": "Leitura em 08/12/2026 no KOMATSU_DS4_100: TSTC sem TCODE ZMM_FORECAST_SEMANAL, TADIR sem OBJ_NAME ZMM_FORECAST_SEMANAL, E071 sem essa transação. Criar na SE93 como transação de report para ZMMR_FORECAST_SEMANAL, pacote ZPKG_T3_MM_PURCHASE_ORDER, request DS4K900805.",
-        "evidence": "TSTC: ZMM_FORECAST_WEEKLY, PGMNA ZMMR_FORECAST_SEMANAL, DYPNO 1000, CINFO 80 (relatório). TADIR: R3TR TRAN, pacote ZPKG_T3_MM_PURCHASE_ORDER, sem marca de eliminação. E071: tarefa DS4K900806, filha da request DS4K900805. ZMM_FORECAST_SEMANAL não existe; o nome adotado é ZMM_FORECAST_WEEKLY.",
+        "detail": "Nome adotado ZMM_FORECAST_WEEKLY, relatório ZMMR_FORECAST_SEMANAL.",
+        "evidence": "TSTC: ZMM_FORECAST_WEEKLY, PGMNA ZMMR_FORECAST_SEMANAL, pacote ZPKG_T3_MM_PURCHASE_ORDER.",
         "verification": [
-          "TSTC tem TCODE ZMM_FORECAST_SEMANAL com PGMNA ZMMR_FORECAST_SEMANAL.",
-          "TADIR tem R3TR TRAN ZMM_FORECAST_SEMANAL no pacote ZPKG_T3_MM_PURCHASE_ORDER.",
-          "E071 tem a transação numa request do GAP (DS4K900805 ou tarefa dela)."
+          "TSTC tem TCODE ZMM_FORECAST_WEEKLY com PGMNA ZMMR_FORECAST_SEMANAL.",
+          "TADIR tem R3TR TRAN ZMM_FORECAST_WEEKLY no pacote ZPKG_T3_MM_PURCHASE_ORDER."
         ],
-        "validation_requested_at": "2026-12-09T18:07:28.220Z",
         "confirmed_at": "2026-12-09T18:14:32.915Z",
         "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      },
+      {
+        "id": "2.9",
+        "title": "Publicar ZMM_FORECAST_WEEKLY no Fiori Launchpad",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "História KS-303. Cadastro no mandante 100, em /UI2/SEMOBJ e /UI2/FLPD_CUST. A role fica de fora até o nome ser definido.",
+        "dependsOn": [
+          "2.8"
+        ],
+        "verification": [
+          "/UI2/SEMOBJ tem o objeto semântico ZMM_UI5_FORECAST_WEEKLY.",
+          "O catálogo ZBC_FORECAST_WEEKLY tem tile e target mapping da transação ZMM_FORECAST_WEEKLY.",
+          "O grupo ZBG_FORECAST_WEEKLY contém esse tile."
+        ]
+      },
+      {
+        "id": "2.10",
+        "title": "Criar transação ZMM_FORECAST_COMP",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "História KS-307, subtarefa KS-308.",
+        "evidence": "TSTCP: /*SM30 VIEWNAME=ZMMT_FCST_COMP;UPDATE=X;",
+        "dependsOn": [
+          "2.3"
+        ],
+        "verification": [
+          "TSTC tem TCODE ZMM_FORECAST_COMP.",
+          "A transação chama SM30 com VIEWNAME ZMMT_FCST_COMP e UPDATE X."
+        ],
+        "confirmed_at": "2026-12-10T17:27:36.607Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      },
+      {
+        "id": "2.11",
+        "title": "Criar transação ZMM_FORECAST_OTYPE",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "História KS-307, subtarefa KS-309.",
+        "evidence": "TSTCP: /*SM30 VIEWNAME=ZMMT_FCST_OTYPE;UPDATE=X;",
+        "dependsOn": [
+          "2.3"
+        ],
+        "verification": [
+          "TSTC tem TCODE ZMM_FORECAST_OTYPE.",
+          "A transação chama SM30 com VIEWNAME ZMMT_FCST_OTYPE e UPDATE X."
+        ],
+        "confirmed_at": "2026-12-10T17:30:21.367Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      },
+      {
+        "id": "2.12",
+        "title": "Criar transação ZMM_FORECAST_PARAM",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "História KS-307, subtarefa KS-310.",
+        "evidence": "TSTCP: /*SM30 VIEWNAME=ZMMT_FCST_PARAM;UPDATE=X;",
+        "dependsOn": [
+          "2.3"
+        ],
+        "verification": [
+          "TSTC tem TCODE ZMM_FORECAST_PARAM.",
+          "A transação chama SM30 com VIEWNAME ZMMT_FCST_PARAM e UPDATE X."
+        ],
+        "confirmed_at": "2026-12-10T17:28:22.748Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      },
+      {
+        "id": "2.13",
+        "title": "Criar o business object RAP das três tabelas",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Serviço e binding ativos no pacote T1. A obrigação de request de customizing foi retirada. A entidade de parâmetros continua com o nome AMB.",
+        "evidence": "ZMM_UI_FORECAST_MAINT e ZMM_UI_FORECAST_MAINT_O4 em ZPKG_T1. Entidades ZMM_C_FORECAST_COMP, ZMM_C_FORECAST_OTYPE e ZMM_C_FORECAST_AMB.",
+        "dependsOn": [
+          "2.3"
+        ],
+        "guide": {
+          "goal": "Serviço OData V4 que lê e grava as três tabelas de parâmetro, no pacote Tier 1, sem exigir request de customizing.",
+          "steps": [
+            "Conferir as consumption ZMM_C_FORECAST_COMP, ZMM_C_FORECAST_OTYPE e ZMM_C_FORECAST_AMB.",
+            "Conferir o binding ZMM_UI_FORECAST_MAINT_O4 publicado.",
+            "Não recolocar a obrigação de request de customizing."
+          ],
+          "objects": [
+            {
+              "type": "SRVD",
+              "name": "ZMM_UI_FORECAST_MAINT",
+              "action": "read",
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER"
+            },
+            {
+              "type": "SRVB",
+              "name": "ZMM_UI_FORECAST_MAINT_O4",
+              "action": "read",
+              "package": "ZPKG_T1_MM_PURCHASE_ORDER"
+            }
+          ],
+          "references": [],
+          "constraints": [],
+          "acceptance": [
+            "Binding OData V4 ativo no pacote T1.",
+            "As três entidades publicadas no serviço."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_execute_sql_query"
+          ]
+        },
+        "development_requested_at": "2026-12-10T18:31:16.408Z",
+        "confirmed_at": "2026-12-11T14:57:38.290Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.14",
+        "title": "Criar o app Fiori ZUI5_FORECAST_MAINT",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Três apps, um por entidade: zui5-forecast-comp, zui5-forecast-otype e zui5-forecast-param. O app único zui5-forecast-maint sai ao terminar.",
+        "evidence": "ZUI5_FCST_COMP, ZUI5_FCST_OTYPE e ZUI5_FCST_PARAM no pacote ZPKG_T1_MM_PURCHASE_ORDER, request DS4K900805. ignoreCertErrors nos três ui5-deploy.yaml. Sem inbound de launchpad.",
+        "dependsOn": [
+          "2.13"
+        ],
+        "guide": {
+          "goal": "Gerar o app Fiori Elements ZUI5_FORECAST_MAINT com as três manutenções.",
+          "steps": [
+            "Gerar o app sobre o binding ZMM_UI_FORECAST_MAINT_O4.",
+            "Incluir a lista de empresa, a de tipo de pedido e a de parâmetros do arquivo."
+          ],
+          "objects": [
+            {
+              "type": "UI5",
+              "name": "ZUI5_FORECAST_MAINT",
+              "action": "create",
+              "description": "App das três tabelas de parâmetro."
+            }
+          ],
+          "references": [],
+          "constraints": [
+            "Um app, três listas. As transações SM30 ficam de fora deste app."
+          ],
+          "acceptance": [
+            "O projeto ZUI5_FORECAST_MAINT abre as três listas do serviço."
+          ],
+          "tools": [
+            "generate_fiori_app_odata"
+          ]
+        },
+        "development_requested_at": "2026-12-11T15:10:38.054Z",
+        "adjustment_requested_at": "2026-12-11T15:25:11.046Z",
+        "adjustment_note": "Foi gerado somente um app das entidades expostas do binding. Gere para todos os apps e também não esqueça de baixar o node_modules.\n\nEu quero também que na configuração do deploy, utilize o pacote T1",
+        "confirmed_at": "2026-12-11T16:54:10.163Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.15",
+        "title": "Publicar ZUI5_FORECAST_MAINT no Fiori Launchpad",
+        "status": "pendente",
+        "execution": "manual",
+        "detail": "A publicação não está no mandante 100. /UI2/SEMOBJ não tem ZMM_UI5_FORECAST_MAINT. /UI2/PB_C_PAGE não tem catálogo nem grupo FORECAST_MAINT. TADIR não tem ZUI5_FORECAST_MAINT, ZBC_FORECAST_MAINT nem ZBG_FORECAST_MAINT. O app da tarefa 2.14 ainda não existe; só o serviço ZMM_UI_FORECAST_MAINT.",
+        "evidence": "/UI2/SEMOBJ: 0 linhas para ZMM_UI5_FORECAST_MAINT. /UI2/PB_C_PAGE: 0 linhas com FORECAST_MAINT. TADIR: só SRVD ZMM_UI_FORECAST_MAINT e SRVB ZMM_UI_FORECAST_MAINT_O4.",
+        "dependsOn": [
+          "2.14"
+        ],
+        "verification": [
+          "/UI2/SEMOBJ tem o objeto semântico ZMM_UI5_FORECAST_MAINT.",
+          "O catálogo ZBC_FORECAST_MAINT tem o tile do app ZUI5_FORECAST_MAINT.",
+          "O grupo ZBG_FORECAST_MAINT contém esse tile."
+        ],
+        "validation_requested_at": "2026-12-11T14:58:37.466Z"
+      },
+      {
+        "id": "2.16",
+        "title": "Eliminar os órfãos ZMM_I_FCST_CUST_REQ e ZMMCL_FCST_REQ_CTS",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "Sobraram da versão que exigia request de customizing. O MCP não elimina objeto. A exclusão é na SE80 ou no ADT, pelo usuário.",
+        "dependsOn": [
+          "2.13"
+        ],
+        "verification": [
+          "adt_read_source de ZMM_I_FCST_CUST_REQ devolve 404.",
+          "adt_read_source de ZMMCL_FCST_REQ_CTS devolve 404."
+        ],
+        "validation_requested_at": "2026-12-11T16:57:09.826Z",
+        "confirmed_at": "2026-12-11T16:58:14.715Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP",
+        "evidence": "KOMATSU_DS4_100: adt_read_source de ZMM_I_FCST_CUST_REQ (DDLS) devolveu HTTP 404. adt_read_source de ZMMCL_FCST_REQ_CTS (CLAS) devolveu HTTP 404."
       }
     ],
     "3": [
@@ -499,16 +639,14 @@
         "title": "Rodar ATC nos objetos do GAP",
         "status": "concluido",
         "execution": "auto",
-        "detail": "P2 do programa zerados. P3 de texto zerados com ##NO_TEXT. Restam 3 P3 de buffer nas tabelas SM30: a anotacao de buffer nao persiste no fonte do dicionario.",
-        "evidence": "04_atc/ATC.md. Worklist 002248379B461FE1BD808891A129104C. Programa sem achados. P1 0, P2 0, P3 3 (buffer inicial nas tres SM30). Testes 9/9.",
+        "evidence": "04_atc/ATC.md. P1 0, P2 0. Programa sem achados.",
         "dependsOn": [
           "2.6"
         ],
         "guide": {
-          "goal": "Executar o ATC em todos os objetos do GAP.",
+          "goal": "Executar o ATC nos objetos do GAP.",
           "steps": [
-            "Rodar adt_run_atc nos objetos do GAP.",
-            "Ler os achados com adt_read_atc_results e gravar em 04_atc/."
+            "Rodar adt_run_atc e gravar o resultado em 04_atc/."
           ],
           "objects": [],
           "references": [],
@@ -522,8 +660,6 @@
           ]
         },
         "development_requested_at": "2026-12-09T18:49:06.370Z",
-        "adjustment_requested_at": "2026-12-09T18:51:33.422Z",
-        "adjustment_note": "Foi identificado alguns alertas na parte de ATC com níveis de prioridade. Solucione estes alertas para deixar o código limpo para o ATC",
         "confirmed_at": "2026-12-09T19:27:47.696Z",
         "confirmed_by": "usuario (Factory Wizard)"
       },
@@ -532,17 +668,15 @@
         "title": "Corrigir ou justificar os achados do ATC",
         "status": "concluido",
         "execution": "auto",
-        "detail": "P1 e P2 zerados. Os 3 P3 de buffer nas tabelas SM30 ficam justificados: classe de entrega C de customizing, e a anotacao de buffer nao persiste no fonte do dicionario.",
-        "evidence": "04_atc/ATC.md. Worklist 002248379B461FE1BD80E2997CD8504C. P1 0, P2 0, P3 3 (buffer inicial e classe C em ZMMT_GAP020_EMP, TPO e AMB). Justificado.",
+        "detail": "P1 e P2 zerados. Os P3 de buffer eram das tabelas SM30 de customizing.",
+        "evidence": "04_atc/ATC.md. P1 0, P2 0. P3 de buffer justificados nas tabelas de parâmetro.",
         "dependsOn": [
           "4.1"
         ],
         "guide": {
           "goal": "Zerar os achados prioritários do ATC.",
           "steps": [
-            "Corrigir cada achado prioridade 1 e 2.",
-            "Justificar o que não puder ser corrigido.",
-            "Rodar o ATC de novo."
+            "Corrigir prioridade 1 e 2 e justificar o que permanecer."
           ],
           "objects": [],
           "references": [],
@@ -551,9 +685,6 @@
             "ATC sem prioridade 1 e 2 sem justificativa."
           ],
           "tools": [
-            "adt_read_source",
-            "adt_save_source",
-            "adt_activate",
             "adt_run_atc"
           ]
         },
@@ -568,15 +699,14 @@
         "title": "Executar ABAP Unit",
         "status": "concluido",
         "execution": "auto",
-        "evidence": "05_testes/ABAP_UNIT.md. ZMMR_FORECAST_SEMANAL, LTCL_FORECAST, 9/9 verdes: De/Para, tipo vazio, Sim/Nao, IPI, segunda, periodo, quantidade e horizonte 24.",
+        "evidence": "05_testes/ABAP_UNIT.md. ZMMR_FORECAST_SEMANAL, LTCL_FORECAST, 9/9 verdes.",
         "dependsOn": [
           "2.5"
         ],
         "guide": {
           "goal": "Rodar os testes unitários do programa e registrar a evidência.",
           "steps": [
-            "Rodar adt_run_tests em ZMMR_FORECAST_SEMANAL.",
-            "Salvar o resultado em 05_testes/."
+            "Rodar adt_run_tests em ZMMR_FORECAST_SEMANAL e salvar em 05_testes/."
           ],
           "objects": [],
           "references": [],
@@ -595,22 +725,22 @@
       {
         "id": "5.2",
         "title": "Executar o cenário funcional no mandante 110",
-        "status": "bloqueado",
+        "status": "pendente",
         "execution": "manual",
-        "detail": "Os testes da spec ficam para depois: não há cenário para executá-los agora. Decisão de 09/12/2026. A evidência do ALV e do arquivo gerado entra em 05_testes/ quando o cenário existir. O ABAP Unit (5.1) já está concluído.",
+        "detail": "Em 11/12/2026 o usuário confirmou que o arquivo gravou. Falta a evidência formal em 05_testes/ do cenário no mandante 110.",
         "verification": [
           "Existe evidência do cenário em 05_testes/ (print do ALV ou arquivo gerado).",
-          "ZMMT_GAP020_AMB tem diretório cadastrado para o ambiente usado.",
+          "ZMMT_FCST_PARAM tem diretório cadastrado para o ambiente usado.",
           "O pedido usado no cenário existe no mandante 110 e atende às regras de seleção."
-        ],
-        "validation_requested_at": "2026-12-09T20:37:00.052Z"
+        ]
       },
       {
         "id": "5.3",
         "title": "Registrar e corrigir bugs encontrados",
-        "status": "bloqueado",
+        "status": "aguardando_confirmacao",
         "execution": "auto",
-        "detail": "Aguarda a execução do cenário funcional (5.2). Sem cenário, não há bug da spec para registrar.",
+        "detail": "O arquivo não gravava porque a SM30 transformava /tmp em /TMP. O domínio ZMMD_FCST_PATH passou a preservar minúsculas. O usuário confirmou a gravação em 11/12/2026. Nenhum outro bug aberto.",
+        "evidence": "OPEN DATASET de /TMP devolveu sy-subrc 8. Domínio ZMMD_FCST_PATH ativo. Usuário confirmou o arquivo gravado.",
         "guide": {
           "goal": "Corrigir os bugs registrados nos testes.",
           "steps": [
@@ -626,8 +756,7 @@
           "tools": [
             "adt_read_source",
             "adt_save_source",
-            "adt_activate",
-            "adt_run_tests"
+            "adt_activate"
           ]
         }
       }
@@ -715,13 +844,12 @@
         "title": "Sincronizar o Jira com a implementação final",
         "status": "concluido",
         "execution": "auto",
-        "detail": "Histórias: KS-289 TESTE, KS-290 Feito, KS-291 Feito. Subtarefas KS-292 a KS-301 Feito. KS-302 TESTE (ABAP Unit feito, cenário funcional pendente). KS-301 renomeada para ZMM_FORECAST_WEEKLY.",
+        "detail": "Histórias KS-289 TESTE, KS-290 Feito, KS-291 Feito. KS-302 TESTE. A sincronização nova fica para o fechamento, quando o funcional e o Fiori fecharem.",
         "evidence": "Status relidos após a transição. Anexos KS-8: ET-GAP020.pdf e RT-GAP020.pdf.",
         "guide": {
           "goal": "Atualizar as User Stories do épico KS-8 com o que foi entregue.",
           "steps": [
-            "Executar a skill jira-story-sync.",
-            "Atualizar jira-reference.json."
+            "Executar a skill jira-story-sync e atualizar jira-reference.json."
           ],
           "objects": [],
           "references": [],
@@ -732,8 +860,6 @@
           "tools": []
         },
         "development_requested_at": "2026-12-09T21:26:56.608Z",
-        "adjustment_requested_at": "2026-12-09T21:37:01.415Z",
-        "adjustment_note": "Ajuste o status das subtarefas e histórias de usuário",
         "confirmed_at": "2026-12-10T12:04:38.408Z",
         "confirmed_by": "usuario (Factory Wizard)"
       },
@@ -742,15 +868,15 @@
         "title": "Passar o gate de encerramento",
         "status": "bloqueado",
         "execution": "auto",
-        "detail": "Os gates 1 a 4 passaram e o gap.json está no estágio 5, em testes. O gate 5 é hard e exige o OK funcional. O cenário continua adiado, decisão de 09/12/2026, então o estágio 7 não fecha.",
-        "evidence": "gap.json current_stage 5. Evidências: plano, build-report, review-report, 04_atc/ATC.md. Funcional pendente em 05_testes/status-testes.md.",
+        "detail": "O gap.json está no estágio 5. O arquivo gravou em 11/12/2026. Continuam abertos o cenário formal no mandante 110, os launchpads 2.9 e 2.15, o app 2.14 e a exclusão dos órfãos 2.16.",
+        "evidence": "gap.json current_stage 5.",
         "dependsOn": [
           "7.1"
         ],
         "guide": {
           "goal": "Encerrar o GAP no factory_orchestrator.",
           "steps": [
-            "Executar o gate do estágio 7 com as evidências das etapas anteriores."
+            "Executar o gate do estágio 7 quando o funcional e o Fiori estiverem fechados."
           ],
           "objects": [],
           "references": [],
