@@ -1,0 +1,141 @@
+{
+  "gap_id": "GAP038",
+  "gap_name": "Etiqueta de recebimento",
+  "request_id": "DS4K900489",
+  "pacote": "ZPKG_T3_EWM",
+  "origem_destino": "DS4 DEV → QAS → PRD",
+  "modulo": "EWM",
+  "projeto": "Komatsu",
+  "janela": "A definir com Basis",
+  "resp_tecnico": "AMATTOS",
+  "resp_funcional": "Equipe funcional",
+  "resp_basis": "Basis",
+  "status": "Planejado",
+  "versao": "1.0",
+  "ef": "EWM001 GAP038",
+  "tools_mcp": "adt_list_package_objects indisponível nesta geração · objetos confirmados na request DS4K900489",
+  "objetivo_paragrafo": "Este plano descreve a entrada em produção da etiqueta de recebimento do GAP038 (request DS4K900489). Depois do import, o cadastro da impressora de contingência no aplicativo Development Parameters precisa ser conferido no client em que o depósito 3700 imprime. Sem esse cadastro a etiqueta para na mensagem 009 quando o PPF não traz destino.",
+  "escopo_producao": "Classes da ação PPF, estrutura da etiqueta, classe de mensagens ZEWMM_ETQ_RECEB e o cadastro manual da constante ZEWM_ETQ_PRN_3700. O programa ZEWM_ETQ_SXCI foi excluído e não entra.",
+  "criterio_sucesso": "Request importada, objetos ativos, constante ZEWM_ETQ_PRN_3700 ativa com o parâmetro PRINTER preenchido, e a impressão de contingência deixa de cair na mensagem 009.",
+  "freeze": "Sem alteração paralela nos objetos desta request durante a janela.",
+  "sequencia": "Liberar e importar a request de workbench DS4K900489. As tasks DS4K900902 e DS4K900490 sobem com a request pai. Não há customizing STMS. O cadastro do Development Parameters é feito no client de destino, depois do import.",
+  "pos_transporte": "No aplicativo Development Parameters (ZUI5_PARAM_DEV), no client em que a etiqueta do depósito 3700 roda: grupo EWM_PARAMETERS, processo GOODS_RECEIPT_LABEL, constante ZEWM_ETQ_PRN_3700 ativa, linha de intervalo com Parameter Name PRINTER, Sign I, Option EQ, Low igual ao dispositivo da SPAD (ZPL1 se a contingência for a mesma impressora da condição PPF) e High em branco. Conferir os quatro níveis antes do smoke. Grupo ausente, constante inativa ou Low vazio mantém a mensagem 009.",
+  "rollback_gatilho": "Falha de importação, objeto inativo ou constante apontando para impressora errada.",
+  "rollback_procedimento": "Reverter a request DS4K900489 no STMS. O cadastro do Development Parameters não volta com o transporte. Se a contingência tiver que parar, desmarcar Active na constante ZEWM_ETQ_PRN_3700.",
+  "rollback_owner": "Basis, com o funcional no aplicativo de parâmetros",
+  "rollback_tempo": "30 min",
+  "decisao": "GO pendente da janela e da conferência da constante",
+  "pendencias": "Janela STMS ainda não definida. A lista ao vivo do pacote não respondeu nesta geração. Os cenários T01 a T22 na impressora continuam com a equipe funcional.",
+  "objetos": [
+    {
+      "tipo": "CLAS",
+      "objeto": "ZCL_EWM_ETQ_RECEB",
+      "descricao": "Coleta, validação, ZPL e spool",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "CLAS",
+      "objeto": "ZCL_IM_EWM_ETQ_RECEB",
+      "descricao": "Implementação da BAdI da ação ZEWM_ETQ_RECEB",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "SXCI",
+      "objeto": "ZCL_EWM_ETQ_RECEB",
+      "descricao": "Entrada da BAdI no PPF",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "TABL",
+      "objeto": "ZSEWM_PPFRTAG",
+      "descricao": "Estrutura dos dados da etiqueta",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "TABL",
+      "objeto": "ZSEWM_ETQ_RECEB",
+      "descricao": "Estrutura do GAP confirmada no pacote",
+      "acao": "Importar"
+    },
+    {
+      "tipo": "MSAG",
+      "objeto": "ZEWMM_ETQ_RECEB",
+      "descricao": "Mensagens 001 a 016",
+      "acao": "Importar"
+    }
+  ],
+  "transportes": [
+    {
+      "ordem": "1",
+      "request": "DS4K900489",
+      "tipo": "Workbench",
+      "descricao": "Etiqueta de recebimento. Tasks DS4K900902 e DS4K900490.",
+      "destino": "PRD"
+    }
+  ],
+  "activities": [
+    {
+      "id": "CO-01",
+      "title": "Importar a request de workbench",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Liberar DS4K900489 no DEV e importar na janela. A request ainda está em desenvolvimento."
+    },
+    {
+      "id": "CO-02",
+      "title": "Conferir os objetos ativos",
+      "quando": "T-0",
+      "owner": "Técnico",
+      "ambiente": "PRD",
+      "tool": "SE80 / ADT",
+      "status": "Pendente",
+      "evidence": "ZCL_EWM_ETQ_RECEB, ZCL_IM_EWM_ETQ_RECEB, SXCI ZCL_EWM_ETQ_RECEB, ZSEWM_PPFRTAG, ZSEWM_ETQ_RECEB e ZEWMM_ETQ_RECEB ativos. ZEWM_ETQ_SXCI não deve existir."
+    },
+    {
+      "id": "CO-03",
+      "title": "Cadastrar e validar a impressora de contingência",
+      "quando": "T+0",
+      "owner": "Equipe funcional",
+      "ambiente": "PRD, client da etiqueta 3700",
+      "tool": "Development Parameters (ZUI5_PARAM_DEV)",
+      "status": "Pendente",
+      "evidence": "Conferir no app, nesta ordem: grupo EWM_PARAMETERS; processo GOODS_RECEIPT_LABEL; constante ZEWM_ETQ_PRN_3700 com Active marcado; uma linha de intervalo com Parameter Name PRINTER, Sign I, Option EQ, Low igual ao nome da impressora na SPAD e High vazio. Se a contingência for a mesma da condição PPF, o Low é ZPL1. Nome diferente de ZEWM_ETQ_PRN_3700, constante inativa ou Low vazio não atende: a classe emite a mensagem 009."
+    },
+    {
+      "id": "CO-04",
+      "title": "Smoke da etiqueta",
+      "quando": "T+0",
+      "owner": "Equipe funcional",
+      "ambiente": "PRD",
+      "tool": "PPF / impressora",
+      "status": "Pendente",
+      "evidence": "Cenários T01 a T22, com impressora. Sem destino no PPF, a contingência deve imprimir na impressora do parâmetro PRINTER e não pode cair na mensagem 009."
+    }
+  ],
+  "copies": [],
+  "checks": [
+    {
+      "check": "Request DS4K900489 importada",
+      "evidencia": "STMS",
+      "ok": "Pendente"
+    },
+    {
+      "check": "Objetos do GAP ativos e ZEWM_ETQ_SXCI ausente",
+      "evidencia": "ADT",
+      "ok": "Pendente"
+    },
+    {
+      "check": "Constante ZEWM_ETQ_PRN_3700 ativa, parâmetro PRINTER com Low da SPAD",
+      "evidencia": "Development Parameters",
+      "ok": "Pendente"
+    },
+    {
+      "check": "Smoke T01 a T22 na impressora",
+      "evidencia": "Equipe funcional",
+      "ok": "Pendente"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "gap": "GAP038",
+  "jira": {
+    "base_url": "https://b2rise.atlassian.net",
+    "epic_key": "KS-80",
+    "epic_id": "63039",
+    "project_key": "KS"
+  },
+  "plan": {
+    "source": "01_analise/DEVELOPMENT_PLAN.md",
+    "fingerprint": "sha256:f89ab59ba5e6988a1295baa3426310c89a66a3ff09cf58c04775fc6ad9b66bec",
+    "approved": true
+  },
+  "last_successful_sync_at": "2026-12-15T13:12:00.000Z",
+  "stories": [
+    {
+      "sync_id": "acao-ppf",
+      "issue_key": "KS-150",
+      "summary": "GAP-038 — 1. Implementar BAdI do PPF",
+      "plan_reference": "Pacote e o que já está no código",
+      "last_synced_hash": "sha256:32e891f3f5ef6bffc331538453c3f4d0fb72ad3e9cea89dd12dab6117ded3c27"
+    },
+    {
+      "sync_id": "coleta-dados",
+      "issue_key": "KS-151",
+      "summary": "GAP-038 — 2. Selecionar informação da UC",
+      "plan_reference": "Regras que o código não aplica e preço",
+      "last_synced_hash": "sha256:3db0e84646c45f6be6d285b1197d702252c56855536137cecc446e20311ddd73"
+    },
+    {
+      "sync_id": "mensagens",
+      "issue_key": "KS-152",
+      "summary": "GAP-038 — 3. Filtrar informação e emitir mensagem",
+      "plan_reference": "Mensagens da seção 2.6 e impressora de contingência",
+      "last_synced_hash": "sha256:aed28cdd656b54662678c4e7f55a144178f14c191c3dcea1d5f66a1c046235b8"
+    },
+    {
+      "sync_id": "layout-inbound",
+      "issue_key": "KS-153",
+      "summary": "GAP-038 — 4. Preencher ZPL para enviar ao spool",
+      "plan_reference": "Inbound em ZPL no PRINT_DATA",
+      "last_synced_hash": "sha256:b14bf66d3ee000d79528cb3aa88b8d61da90492805610091b89822236f261668"
+    },
+    {
+      "sync_id": "spool-adobe",
+      "issue_key": "KS-154",
+      "summary": "GAP-038 — 5. Gravar o spool",
+      "plan_reference": "Spool ZPL por RSPO",
+      "last_synced_hash": "sha256:827db63d9feb131032b1fa23a3976f81e44b8cc5d1892d28079089fdfb4d3bb7"
+    },
+    {
+      "sync_id": "testes",
+      "issue_key": "KS-155",
+      "summary": "GAP-038 — 6. Unit test",
+      "plan_reference": "Testes",
+      "last_synced_hash": "sha256:487aa4f5429a6c6c0789e1e5978e854c56b9a8510180449ce2e812d9905b167a"
+    },
+    {
+      "sync_id": "documentacao",
+      "issue_key": "KS-156",
+      "summary": "GAP-038 — 7. Final doc",
+      "plan_reference": "Documentação do layout ZPL",
+      "last_synced_hash": "sha256:9719cd84fa302fcf0d47a08aee5152a5c80ec4989eae7ce99d2fa50d2bafaa65"
+    }
+  ],
+  "conflicts": [
+    "O plano escrito ainda descreve formulário Adobe. O Jira foi alinhado à decisão de manter o layout em ZPL no PRINT_DATA.",
+    "KS-168 está A fazer: a contingência da impressora segue sem o nome da constante.",
+    "KS-155 está em TESTE: os unitários passaram e os cenários T01 a T22 ainda não têm evidência.",
+    "KS-156, KS-171 e KS-172 estão A fazer: a especificação técnica e o relatório de testes não foram gerados.",
+    "KS-158 está A fazer: a condição PPF em /SCWM/PRHU6 ainda não foi conferida."
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "gap_id": "GAP038",
+  "gap_name": "Etiqueta de recebimento",
+  "request_id": "DS4K900489",
+  "sistema": "S/4HANA DS4",
+  "modulo": "EWM",
+  "projeto": "Komatsu Steel",
+  "executor": "AMATTOS",
+  "data": "15/12/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EWM001 GAP038 · Etiqueta de recebimento",
+  "requisitos_lista": "RF01 a RF11",
+  "tdd_mode": "lite",
+  "objetivo_paragrafo": "Este relatório documenta a evidência de testes do GAP038 Etiqueta de recebimento (request DS4K900489), obtida via MCP user-abap-mcp-local em 15/12/2026, e registra o que a equipe funcional ainda valida na impressora.",
+  "escopo_validacao": "ABAP Unit de ZCL_EWM_ETQ_RECEB e ATC da classe e da estrutura ZSEWM_PPFRTAG. Os cenários T01 a T22 da etiqueta física não foram executados.",
+  "criterio_aceite": "ABAP Unit 100% passed; ATC P1 e P2 = 0. Os cenários T01 a T22 ficam com a equipe funcional, porque só o cliente tem a impressora.",
+  "unit_passed": "13",
+  "unit_failed": "0",
+  "atc_p1": "0",
+  "atc_p2": "0",
+  "atc_p3": "0",
+  "atc_p4": "0",
+  "atc_variant": "variante do customizing do sistema",
+  "atc_worklist_id": "002248379B461FE1BE9213A5A3F3D04C",
+  "parecer": "Os 13 métodos de LTCL_ETQ passaram e o ATC de ZCL_EWM_ETQ_RECEB e ZSEWM_PPFRTAG não devolveu finding. A evidência da etiqueta na impressora e da leitura do QR no RF permanece com a equipe funcional.",
+  "bugs": "Nenhum",
+  "divergencias": "T01 a T22 não foram executados neste ambiente. A pré-visualização não gera spool. Não há formulário Adobe. A classe de mensagens ZEWMM_ETQ_RECEB não entra no ATC porque a tool não aceita o tipo MSAG.",
+  "objetos": [
+    {
+      "tipo": "CLAS",
+      "objeto": "ZCL_EWM_ETQ_RECEB",
+      "tool": "adt_run_tests",
+      "resultado": "13 métodos, 0 falhas"
+    },
+    {
+      "tipo": "CLAS",
+      "objeto": "ZCL_EWM_ETQ_RECEB",
+      "tool": "adt_run_atc",
+      "resultado": "P1 0 P2 0 P3 0 P4 0"
+    },
+    {
+      "tipo": "TABL",
+      "objeto": "ZSEWM_PPFRTAG",
+      "tool": "adt_run_atc",
+      "resultado": "P1 0 P2 0 P3 0 P4 0"
+    }
+  ],
+  "unit_tests": [
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_F1_IMPRIME_QA",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_F1_IMPRIME_QA sem elemento failure. Assert lido: exp = 'QA'."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_Q1_IMPRIME_IN",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_Q1_IMPRIME_IN sem elemento failure. Assert lido: exp = 'IN'."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_OUTRO_ESTOQUE_BRANCO",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_OUTRO_ESTOQUE_BRANCO sem elemento failure. Assert lido: exp = lv_branco."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_QR_SEM_ZEROS",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_QR_SEM_ZEROS sem elemento failure. Assert lido: exp = 45007891."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_ITEM_QUATRO_DIGITOS",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_ITEM_QUATRO_DIGITOS sem elemento failure. Assert lido: exp = 0230."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_PRECO_POR_DEZ",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_PRECO_POR_DEZ sem elemento failure. Assert lido: unitário 25.000 e total 150.000."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_PRECO_CX_PARA_PC",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_PRECO_CX_PARA_PC sem elemento failure. Assert lido: unitário 10.000 e total 50.000."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_SEM_PRECO_SEGUE",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_SEM_PRECO_SEGUE sem elemento failure. Assert lido: check abap_true, msgid ZEWMM_ETQ_RECEB, msgno 005, msgty W."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_LGTYP_VAZIO_SEGUE",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_LGTYP_VAZIO_SEGUE sem elemento failure. Assert lido: check abap_true, msgno 006, msgty W."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_UC_NAO_ETQ_BLOQUEIA",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_UC_NAO_ETQ_BLOQUEIA sem elemento failure. Assert lido: check abap_false, msgno 002, msgty E."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_LOTE_SEM_LOTE_BLOQUEIA",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_LOTE_SEM_LOTE_BLOQUEIA sem elemento failure. Assert lido: check abap_false, msgno 003, msgty E."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_QTD_DECIMAL_BR",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_QTD_DECIMAL_BR sem elemento failure. Assert lido: exp = 1.500,500."
+    },
+    {
+      "title": "ZCL_EWM_ETQ_RECEB → LTCL_ETQ → TEST_DATA_DD_MM_AA",
+      "object": "ZCL_EWM_ETQ_RECEB (CLAS)",
+      "status": "Passed",
+      "duration": "0 s",
+      "evidence": "adt_run_tests: testMethod TEST_DATA_DD_MM_AA sem elemento failure. Assert lido: exp = 14/12/26."
+    }
+  ],
+  "atc_findings": [],
+  "scenarios": [
+    {
+      "id": "UT-QA",
+      "title": "Estoque F1 imprime QA",
+      "spec": "Tipo de estoque F1 imprime QA.",
+      "fonte": "automatico · executado",
+      "entrada": "categoria F1",
+      "esperado": "QA",
+      "obtido": "Passed",
+      "status": "Passou",
+      "evidence": "adt_run_tests · TEST_F1_IMPRIME_QA"
+    },
+    {
+      "id": "UT-IN",
+      "title": "Estoque Q1 imprime IN",
+      "spec": "Tipo de estoque Q1 imprime IN.",
+      "fonte": "automatico · executado",
+      "entrada": "categoria Q1",
+      "esperado": "IN",
+      "obtido": "Passed",
+      "status": "Passou",
+      "evidence": "adt_run_tests · TEST_Q1_IMPRIME_IN"
+    },
+    {
+      "id": "UT-PRECO",
+      "title": "Preço e ausência de preço",
+      "spec": "Preço por unidade diferente de 1 e etiqueta que segue sem preço, mensagem 005.",
+      "fonte": "automatico · executado",
+      "entrada": "preço líquido e unidade de preço",
+      "esperado": "unitário e total calculados; sem preço, mensagem 005 e impressão segue",
+      "obtido": "Passed",
+      "status": "Passou",
+      "evidence": "adt_run_tests · TEST_PRECO_POR_DEZ, TEST_PRECO_CX_PARA_PC, TEST_SEM_PRECO_SEGUE"
+    },
+    {
+      "id": "T01-T22",
+      "title": "Etiqueta na impressora",
+      "spec": "Cenários T01 a T22 da EF, inclusive a leitura do QR da inbound no RF.",
+      "fonte": "usuario · equipe funcional",
+      "entrada": "UC ETQ do depósito 3700 no client 110 e impressora do cliente",
+      "esperado": "Etiqueta física e leitura do QR no RF",
+      "obtido": "Não executado neste ambiente",
+      "status": "Pendente",
+      "evidence": "Sem spool da ação ZEWM_ETQ_RECEB no client 110 em 15/12/2026. A validação ficou com a equipe funcional."
+    }
+  ],
+  "dumps": [],
+  "aderencias": [
+    {
+      "id": "RF02",
+      "esperado": "Inbound sem zeros à esquerda",
+      "evidencia": "adt_run_tests · TEST_QR_SEM_ZEROS",
+      "aderencia": "Sim"
+    },
+    {
+      "id": "RF04",
+      "esperado": "Preço unitário e total; sem preço a etiqueta segue",
+      "evidencia": "adt_run_tests · TEST_PRECO_POR_DEZ e TEST_SEM_PRECO_SEGUE",
+      "aderencia": "Sim"
+    },
+    {
+      "id": "RF05",
+      "esperado": "UC diferente de ETQ e lote ausente bloqueiam; tipo de depósito vazio não bloqueia",
+      "evidencia": "adt_run_tests · TEST_UC_NAO_ETQ_BLOQUEIA, TEST_LOTE_SEM_LOTE_BLOQUEIA, TEST_LGTYP_VAZIO_SEGUE",
+      "aderencia": "Sim"
+    },
+    {
+      "id": "T22",
+      "esperado": "QR da inbound lido no RF",
+      "evidencia": "Não executado. Responsável: equipe funcional com a impressora do cliente.",
+      "aderencia": "Pendente"
+    }
+  ]
+}

@@ -20,7 +20,7 @@
       "App RAP: serviço ZMM_UI_FORECAST_MAINT, binding ZMM_UI_FORECAST_MAINT_O4. App ZUI5_FORECAST_MAINT ainda não publicado."
     ]
   },
-  "updated_at": "2026-12-11T16:58:14.715Z",
+  "updated_at": "2026-12-14T16:42:29.399Z",
   "stages": {
     "0": [
       {
@@ -530,6 +530,7 @@
         "status": "concluido",
         "execution": "manual",
         "detail": "Sobraram da versão que exigia request de customizing. O MCP não elimina objeto. A exclusão é na SE80 ou no ADT, pelo usuário.",
+        "evidence": "KOMATSU_DS4_100: adt_read_source de ZMM_I_FCST_CUST_REQ (DDLS) devolveu HTTP 404. adt_read_source de ZMMCL_FCST_REQ_CTS (CLAS) devolveu HTTP 404.",
         "dependsOn": [
           "2.13"
         ],
@@ -539,8 +540,7 @@
         ],
         "validation_requested_at": "2026-12-11T16:57:09.826Z",
         "confirmed_at": "2026-12-11T16:58:14.715Z",
-        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP",
-        "evidence": "KOMATSU_DS4_100: adt_read_source de ZMM_I_FCST_CUST_REQ (DDLS) devolveu HTTP 404. adt_read_source de ZMMCL_FCST_REQ_CTS (CLAS) devolveu HTTP 404."
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
       }
     ],
     "3": [
@@ -866,7 +866,7 @@
       {
         "id": "7.2",
         "title": "Passar o gate de encerramento",
-        "status": "bloqueado",
+        "status": "em_andamento",
         "execution": "auto",
         "detail": "O gap.json está no estágio 5. O arquivo gravou em 11/12/2026. Continuam abertos o cenário formal no mandante 110, os launchpads 2.9 e 2.15, o app 2.14 e a exclusão dos órfãos 2.16.",
         "evidence": "gap.json current_stage 5.",
@@ -888,7 +888,7 @@
             "factory_orchestrator"
           ]
         },
-        "development_requested_at": "2026-12-10T12:13:26.815Z"
+        "development_requested_at": "2026-12-14T16:42:29.398Z"
       }
     ]
   }

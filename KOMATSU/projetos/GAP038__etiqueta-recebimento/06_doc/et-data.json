@@ -1,0 +1,105 @@
+{
+  "gap_id": "GAP038",
+  "gap_name": "Etiqueta de recebimento",
+  "request_id": "DS4K900489",
+  "sistema": "S/4HANA DS4",
+  "modulo": "EWM",
+  "projeto": "Komatsu",
+  "desenvolvedor": "AMATTOS",
+  "data": "15/12/2026",
+  "versao": "1.0",
+  "status": "Em revisão",
+  "ef": "EWM001 GAP038 · Etiqueta de recebimento",
+  "requisitos_lista": "RF01, RF02, RF03, RF04, RF05, RF06, RF07, RF08, RF09, RF10, RF11",
+  "objetivo_paragrafo": "Este documento apresenta a especificação técnica do GAP038 Etiqueta de recebimento (request DS4K900489, task DS4K900902), responsável por imprimir a etiqueta da unidade de carga ETQ no depósito 3700, e comprova a aderência à Especificação Funcional EWM001 GAP038 no que foi desenvolvido.",
+  "problema": "A etiqueta de recebimento já existia, mas não trazia a inbound no QR, não calculava o preço e não aplicava as mensagens e os bloqueios da EF.",
+  "resultado_esperado": "Na gravação da UC ETQ, a ação ZEWM_ETQ_RECEB monta o ZPL com inbound, preço, Prc, Cx e REV e grava o spool na impressora determinada.",
+  "fluxo": "Ação PPF ZEWM_ETQ_RECEB\n    ↓\nZCL_IM_EWM_ETQ_RECEB\n    ↓\nZCL_EWM_ETQ_RECEB\n    ↓\nZPL no spool (RSPO_SR_*)",
+  "visao_geral": "A implementação da BAdI chama ZCL_EWM_ETQ_RECEB. select_data lê a UC, o aviso, o pedido, o depósito 3700, o preço e a descrição. check_data aplica tipo ETQ, lote, pedido e as mensagens 002 a 007. print_data monta o ZPL, inclusive a faixa da inbound, e grava o spool binário. A leitura clássica fica restrita a /SCWM/HU_READ e /SCWM/BINMAT dentro de select_data. Não há formulário Adobe.",
+  "objetos": [
+    { "tipo": "Classe", "objeto": "ZCL_EWM_ETQ_RECEB", "papel": "Coleta, validação, ZPL e spool" },
+    { "tipo": "Classe", "objeto": "ZCL_IM_EWM_ETQ_RECEB", "papel": "BAdI EXEC_METHODCALL_PPF da ação ZEWM_ETQ_RECEB" },
+    { "tipo": "Estrutura", "objeto": "ZSEWM_PPFRTAG", "papel": "Dados da etiqueta, inclusive QR_INB" },
+    { "tipo": "Mensagens", "objeto": "ZEWMM_ETQ_RECEB", "papel": "Mensagens 001 a 010" }
+  ],
+  "requirements": [
+    {
+      "id": "RF01",
+      "title": "Ação PPF na classe existente",
+      "spec": "A impressão dispara pela ação PPF ZEWM_ETQ_RECEB. Os nomes do projeto permanecem: ZCL_IM_EWM_ETQ_RECEB chama ZCL_EWM_ETQ_RECEB.",
+      "object": "ZCL_IM_EWM_ETQ_RECEB→IF_EX_EXEC_METHODCALL_PPF~EXECUTE",
+      "code": "METHOD if_ex_exec_methodcall_ppf~execute.\n  rp_status = NEW zcl_ewm_etq_receb( )->execute(\n    flt_val            = flt_val\n    io_appl_object     = io_appl_object\n    io_partner         = io_partner\n    ip_application_log = ip_application_log\n    ip_preview         = ip_preview\n    ii_container       = ii_container\n    ip_action          = ip_action ).\nENDMETHOD."
+    },
+    {
+      "id": "RF02",
+      "title": "Inbound sem zeros à esquerda",
+      "spec": "O QR e o texto da inbound usam o número do aviso sem zeros à esquerda, no formato aceito pelo campo de fornecimento do RF.",
+      "object": "ZCL_EWM_ETQ_RECEB→QR_INBOUND",
+      "code": "METHOD qr_inbound.\n  DATA(lv_inb) = CONV string( iv_docno ).\n  SHIFT lv_inb LEFT DELETING LEADING '0'.\n  CONDENSE lv_inb.\n  rv_qr = lv_inb.\nENDMETHOD.\n\nrs_data-qr_inb = qr_inbound( rs_data-docno )."
+    },
+    {
+      "id": "RF03",
+      "title": "Faixa da inbound no ZPL",
+      "spec": "A faixa junta fornecedor, Prc, Cx, pedido, item, depósito e REV, e à direita o texto Inbound com o QR. O layout fica no ZPL de PRINT_DATA.",
+      "object": "ZCL_EWM_ETQ_RECEB→PRINT_DATA",
+      "code": "|^FO14,186^A0N,22,20^FDFornecedor: &&FORNECEDOR&&^FS|\n|^FO14,214^A0N,20,18^FDPrc: &&PROCESSO&&   Cx: &&CAIXA&&^FS|\n|^FO14,244^A0N,18,16^FDPD: &&PEDIDO&&   POS: &&ITEM_PEDIDO&&   Dep: &&DEPOSITO&&   REV: &&REVISAO&&^FS|\n|^FO572,188^A0N,20,18^FDInbound:^FS|\n|^FO572,216^A0N,22,18^FD&&INBOUND&&^FS|\n|^FO700,184^BQN,2,4^FDMA,&&QR_INB&&^FS|\n\nREPLACE ALL OCCURRENCES OF '&&INBOUND&&' IN lv_template WITH escape_zpl( iv_value = CONV string( is_data-qr_inb ) ).\nREPLACE ALL OCCURRENCES OF '&&QR_INB&&'  IN lv_template WITH escape_zpl( iv_value = CONV string( is_data-qr_inb ) )."
+    },
+    {
+      "id": "RF04",
+      "title": "Preço no lugar do peso impresso",
+      "spec": "O preço unitário é o preço líquido dividido pela unidade de preço do item, convertido para a unidade da quantidade. O total é quantidade vezes o unitário. Sem preço, a etiqueta sai com os valores em branco.",
+      "object": "ZCL_EWM_ETQ_RECEB→CALC_PRICE",
+      "code": "METHOD calc_price.\n  CLEAR: ev_preco_unit, ev_preco_tot, ev_no_price.\n  IF iv_net_price IS INITIAL\n  OR iv_price_qty IS INITIAL\n  OR iv_price_uom IS INITIAL.\n    ev_no_price = abap_true.\n    RETURN.\n  ENDIF.\n  DATA(lv_price) = iv_net_price / iv_price_qty.\n  IF iv_price_uom <> iv_qty_uom.\n    IF iv_num_price IS INITIAL\n    OR iv_den_price IS INITIAL.\n      ev_no_price = abap_true.\n      RETURN.\n    ENDIF.\n    lv_price = lv_price\n      * iv_den_price / iv_num_price\n      * lv_num_to / lv_den_to.\n  ENDIF.\n  ev_preco_unit = lv_price.\n  lv_price = ev_preco_unit.\n  ev_preco_tot = lv_price * iv_quantity.\nENDMETHOD."
+    },
+    {
+      "id": "RF05",
+      "title": "Mensagens 002 a 007 e 010",
+      "spec": "UC que não é ETQ, lote obrigatório ausente e item sem pedido bloqueiam a impressão. Sem preço ou sem tipo de depósito a etiqueta segue, com aviso. O sucesso grava a mensagem 010 com o spool.",
+      "object": "ZCL_EWM_ETQ_RECEB→CHECK_DATA",
+      "code": "METHOD check_data.\n  rv_check = abap_true.\n  IF mv_letyp <> 'ETQ'\n  OR is_data-docno IS INITIAL.\n    log_msg( iv_msgno = '002' iv_msgty = 'E' iv_msgv1 = is_data-huident ).\n    rv_check = abap_false.\n    RETURN.\n  ENDIF.\n  IF mv_batch_req EQ abap_true AND is_data-charg IS INITIAL.\n    log_msg( iv_msgno = '003' iv_msgty = 'E' ).\n    rv_check = abap_false.\n    RETURN.\n  ENDIF.\n  IF is_data-ebeln IS INITIAL OR is_data-ebelp IS INITIAL.\n    log_msg( iv_msgno = '004' iv_msgty = 'E' ).\n    rv_check = abap_false.\n    RETURN.\n  ENDIF.\n  IF mv_no_price EQ abap_true.\n    log_msg( iv_msgno = '005' iv_msgty = 'W' ).\n  ENDIF.\n  IF is_data-lgtyp IS INITIAL.\n    log_msg( iv_msgno = '006' iv_msgty = 'W' ).\n  ELSEIF is_data-lgpla IS INITIAL.\n    log_msg( iv_msgno = '007' iv_msgty = 'I' ).\n  ENDIF.\nENDMETHOD."
+    },
+    {
+      "id": "RF06",
+      "title": "Lote obrigatório e depósito MM 3700",
+      "spec": "Produto administrado por lote sem lote na UC não imprime. O depósito impresso vem do mapa da planta para o depósito EWM 3700.",
+      "object": "ZCL_EWM_ETQ_RECEB→SELECT_DATA",
+      "code": "SELECT storagelocation\n  FROM i_ewm_plantstorlocmaptowhse\n  INTO TABLE @DATA(lt_lgort)\n  WHERE plant        EQ @ls_po_item-plant\n  AND   ewmwarehouse EQ '3700'.\n\nSELECT SINGLE isbatchmanagementrequired\n  FROM i_productplantbasic\n  INTO @DATA(lv_batch)\n  WHERE product EQ @rs_data-matnr\n  AND   plant   EQ @ls_po_item-plant."
+    },
+    {
+      "id": "RF07",
+      "title": "Descrição, data e decimais",
+      "spec": "A descrição sai em português e em maiúsculas. A data sai como DD/MM/AA. Quantidade e preço usam vírgula decimal e ponto de milhar.",
+      "object": "ZCL_EWM_ETQ_RECEB→FORMAT_BR",
+      "code": "SELECT SINGLE productdescription\n  FROM i_productdescription\n  INTO @DATA(lv_maktx)\n  WHERE product  EQ @rs_data-matnr\n  AND   language EQ 'P'.\nrs_data-maktx = to_upper( rs_data-maktx ).\n\nMETHOD format_date.\n  rv_date = |{ iv_date+6(2) }/{ iv_date+4(2) }/{ iv_date+2(2) }|.\nENDMETHOD.\n\nMETHOD format_br.\n  rv_text = |{ lv_sign }{ lv_grp },{ lv_dec }|.\nENDMETHOD."
+    },
+    {
+      "id": "RF08",
+      "title": "Prc, caixa e revisão",
+      "spec": "Prc vem do aviso e, se vazio, do pedido. A caixa vem do item do aviso. REV permanece 0000 enquanto a frente MM não indicar o campo do mestre.",
+      "object": "ZCL_EWM_ETQ_RECEB→SELECT_DATA",
+      "code": "SELECT SINGLE zz1_caixa_dli\n  FROM i_deliverydocumentitem\n  INTO @rs_data-caixa\n  WHERE deliverydocument     EQ @rs_data-docno\n  AND   deliverydocumentitem EQ @rs_data-itmno.\n\nSELECT SINGLE zz1_prc_dlh\n  FROM i_deliverydocument\n  INTO @rs_data-proc_imp\n  WHERE deliverydocument EQ @rs_data-docno.\n\nIF rs_data-proc_imp IS INITIAL.\n  rs_data-proc_imp = ls_po-zz1_prc_pdh.\nENDIF.\nrs_data-rev = '0000'."
+    },
+    {
+      "id": "RF09",
+      "title": "Impressora de contingência",
+      "spec": "Se a ação não determina impressora, a classe lê ZCL_XX_CONSTANTES no grupo EWM_PARAMETERS, processo GOODS_RECEIPT_LABEL e constante ZEWM_ETQ_PRN_3700. Sem grupo, inativa ou vazia, a mensagem é 009.",
+      "object": "ZCL_EWM_ETQ_RECEB→EXECUTE",
+      "code": "IF lv_ldest IS INITIAL.\n  TRY.\n      DATA(lo_param) = NEW zcl_xx_constantes(\n        i_group   = 'EWM_PARAMETERS'\n        i_process = 'GOODS_RECEIPT_LABEL' ).\n      IF lo_param->is_active( i_name = 'ZEWM_ETQ_PRN_3700' ) EQ abap_true.\n        lv_ldest = lo_param->get_single(\n          i_name     = 'ZEWM_ETQ_PRN_3700'\n          i_itemname = 'PRINTER' ).\n      ENDIF.\n    CATCH cx_sy_dyn_call_illegal_class.\n      CLEAR lv_ldest.\n  ENDTRY.\nENDIF.\nIF NOT lv_ldest IS INITIAL.\n  lv_spoolid = print_data( ).\nELSE.\n  sy-msgid = 'ZEWMM_ETQ_RECEB'.\n  sy-msgno = '009'.\n  sy-msgty = 'E'.\n  sy-msgv1 = lv_huident.\nENDIF."
+    },
+    {
+      "id": "RF10",
+      "title": "Spool ZPL",
+      "spec": "O ZPL vai ao spool como documento binário, com impressão imediata, ação no nome e UC no sufixo. Falha de spool usa a mensagem 008.",
+      "object": "ZCL_EWM_ETQ_RECEB→PRINT_DATA",
+      "code": "ls_tsp01-rqdest = iv_ldest.\nls_tsp01-rq0name = iv_action.\nls_tsp01-rq1name = is_data-huident.\nCALL FUNCTION 'RSPO_SR_OPEN'\n  EXPORTING\n    dest            = ls_tsp01-rqdest\n    name            = ls_tsp01-rq0name\n    suffix1         = ls_tsp01-rq1name\n    immediate_print = ls_tsp01-rq1dispo\n    doctype         = 'BIN'.\n\nMETHOD spool_error.\n  sy-msgid = 'ZEWMM_ETQ_RECEB'.\n  sy-msgno = '008'.\n  sy-msgty = 'E'.\nENDMETHOD."
+    },
+    {
+      "id": "RF11",
+      "title": "Leitura clássica do EWM",
+      "spec": "A UC é lida por /SCWM/HU_READ e a posição fixa por /SCWM/BINMAT. As duas leituras ficam em select_data. UC inexistente gera a mensagem 001.",
+      "object": "ZCL_EWM_ETQ_RECEB→SELECT_DATA",
+      "code": "CALL FUNCTION '/SCWM/HU_READ'\n  EXPORTING\n    iv_appl    = 'WME'\n    iv_lgnum   = iv_lgnum\n    iv_huident = iv_huident\n  IMPORTING\n    es_huhdr   = is_huhdr\n    et_huref   = it_huref\n    et_huitm   = it_huitm.\nIF sy-subrc IS NOT INITIAL.\n  sy-msgid = 'ZEWMM_ETQ_RECEB'.\n  sy-msgno = '001'.\nENDIF.\n\nSELECT SINGLE lgpla\n  FROM /scwm/binmat\n  INTO @rs_data-lgpla\n  WHERE lgnum EQ @rs_data-lgnum\n  AND   matid EQ @ls_huitm-matid\n  AND   lgtyp EQ @rs_data-lgtyp."
+    }
+  ],
+  "divergencias": "A seção 1.3 da EF pede formulário Adobe. A solução gravada monta o ZPL em PRINT_DATA e não cria formulário. A pré-visualização ainda grava o texto Pré-Visualização não disponível e não gera spool. A classe de mensagens ativa é ZEWMM_ETQ_RECEB. O peso continua sendo lido de I_Product para a estrutura, mas o ZPL não imprime peso. O cadastro da constante ZEWM_ETQ_PRN_3700 no app de parâmetros é manual; o grupo EWM_PARAMETERS ainda não existe, e nesse caso a mensagem é 009. Os cenários T01 a T22 na impressora ficam com a equipe funcional."
+}

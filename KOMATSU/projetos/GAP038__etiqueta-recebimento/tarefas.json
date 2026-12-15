@@ -1,0 +1,598 @@
+{
+  "schema_version": 2,
+  "gap_id": "GAP038",
+  "plan": {
+    "source": "01_analise/DEVELOPMENT_PLAN.md",
+    "tasks_created_at": "2026-12-14T17:44:14.190Z"
+  },
+  "context": {
+    "sap_system": "KOMATSU_DS4_100",
+    "transport_request": "DS4K900902",
+    "package": "ZPKG_T3_EWM",
+    "notes": [
+      "Request pai DS4K900489. Gravar na task DS4K900902.",
+      "Manter ZCL_EWM_ETQ_RECEB e ZCL_IM_EWM_ETQ_RECEB. Não criar ZCL_EWM_PPF_ETQ_RECEB nem os módulos sugeridos na spec.",
+      "Não recriar a classe de mensagem ZEWM_ETQ. A nova é ZEWM_M_ETQ_RECEB.",
+      "A constante da impressora de contingência segue sem nome. Não inventar e não gravar código dessa contingência até o nome existir.",
+      "F1, Q1, tipo de UC ETQ e depósito 3700 ficam literais.",
+      "Não criar formulário Adobe. O layout novo está no ZPL do PRINT_DATA da ZCL_EWM_ETQ_RECEB, e a impressão continua no spool RSPO. A classe ficou na request pai DS4K900489."
+    ]
+  },
+  "updated_at": "2026-12-15T14:42:35.138Z",
+  "stages": {
+    "2": [
+      {
+        "id": "2.1",
+        "title": "Mover os cinco objetos ativos de Z001 para ZPKG_T3_EWM",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "Os cinco objetos ativos estão em Z001. A mudança de pacote é na GUI ou no ADT, para a task DS4K900902.",
+        "evidence": "TADIR: CLAS ZCL_EWM_ETQ_RECEB, SXCI ZCL_EWM_ETQ_RECEB, CLAS ZCL_IM_EWM_ETQ_RECEB, TABL ZSEWM_PPFRTAG e TABL ZSEWM_ETQ_RECEB em ZPKG_T3_EWM, DELFLAG vazio. Eliminados seguem em Z001 com DELFLAG X: ZCL_EWM_ETQ_RECEB_PRC, ZCL_IM_CL_EWM_ETQ_RECEB, ZCL_EWM_ETQ_RECEB_INT.",
+        "verification": [
+          "TADIR com DEVCLASS ZPKG_T3_EWM e DELFLAG vazio para CLAS ZCL_EWM_ETQ_RECEB, SXCI ZCL_EWM_ETQ_RECEB, CLAS ZCL_IM_EWM_ETQ_RECEB, TABL ZSEWM_PPFRTAG e TABL ZSEWM_ETQ_RECEB.",
+          "Os objetos com DELFLAG X (ZCL_EWM_ETQ_RECEB_PRC, ZCL_IM_CL_EWM_ETQ_RECEB, ZCL_EWM_ETQ_RECEB_INT) não entram na mudança."
+        ],
+        "confirmed_at": "2026-12-14T18:42:59.693Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      },
+      {
+        "id": "2.2",
+        "title": "Campo QR_INB em ZSEWM_PPFRTAG",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "QR_INB ativo em ZSEWM_PPFRTAG, tipo /SCWM/DE_DOCNO_EXT, o mesmo do DOCNO. Preços seguem DEC 17,3. A estrutura já estava na request DS4K900489, então a alteração ficou nela.",
+        "evidence": "DD03L ativo: QR_INB AS4LOCAL A, /SCWM/DE_DOCNO_EXT CHAR 35. Estrutura com 31 campos. PRECO_UNIT e PRECO_TOT DEC 17,3. QTD segue /SCWM/DE_QUANTITY.",
+        "dependsOn": [
+          "2.1"
+        ],
+        "guide": {
+          "goal": "Incluir o número da inbound usado no QR, no formato já impresso em DOCNO e sem zeros à esquerda, na estrutura que a classe já usa.",
+          "steps": [
+            "Ler ZSEWM_PPFRTAG no KOMATSU_DS4_100 e o tipo já usado para o número da inbound.",
+            "Procurar elemento de dados Z no pacote e standard liberado com o mesmo significado.",
+            "Criar ZEWME_QR_INB só se nenhum servir, ativar em EN e gravar os textos em PT.",
+            "Incluir o componente QR_INB em ZSEWM_PPFRTAG e ativar."
+          ],
+          "objects": [
+            {
+              "type": "DTEL",
+              "name": "ZEWME_QR_INB",
+              "action": "create",
+              "package": "ZPKG_T3_EWM",
+              "description": "Só se não houver elemento de dados com o mesmo significado. Rótulos EN e PT."
+            },
+            {
+              "type": "TABL",
+              "name": "ZSEWM_PPFRTAG",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "Acrescentar QR_INB. Manter preco_unit, preco_tot, peso e os demais campos."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seção Inbound",
+            "00_spec/EWM001_GAP038_Etiqueta_Recebimento_EF.docx seção 1.4"
+          ],
+          "constraints": [
+            "Procurar DTEL Z e standard liberado antes de criar ZEWME_QR_INB.",
+            "Inglês é o idioma original. Português é gravado depois.",
+            "Pacote ZPKG_T3_EWM e task DS4K900902.",
+            "Não alterar os demais componentes da estrutura."
+          ],
+          "acceptance": [
+            "ZSEWM_PPFRTAG tem o componente QR_INB ativo.",
+            "O tipo é elemento de dados existente ou ZEWME_QR_INB, com textos EN e PT.",
+            "Nenhum campo de preço existente foi retipado."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_execute_sql_query",
+            "adt_dictionary_save",
+            "adt_activate"
+          ]
+        },
+        "development_requested_at": "2026-12-14T18:43:10.663Z",
+        "confirmed_at": "2026-12-14T18:55:22.568Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.3",
+        "title": "Classe de mensagens ZEWM_M_ETQ_RECEB",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "ZEWMM_ETQ_RECEB no pacote ZPKG_T3_EWM com 001 a 010 em português e inglês. Textos conferidos na T100. Aguardando confirmação.",
+        "evidence": "T100 ZEWMM_ETQ_RECEB: 20 linhas, SPRSL P e E, 001-010, textos batem. TADIR: ZEWMM_ETQ_RECEB em ZPKG_T3_EWM, DELFLAG vazio. ZEWM_ETQ DELFLAG X. ZEWMM_ETQ_SEP em ZPKG_T3_EWM_PSA_LABEL, DELFLAG vazio.",
+        "guide": {
+          "goal": "Criar a classe de mensagens da etiqueta de recebimento com os textos 001 a 010 da spec.",
+          "steps": [
+            "Ler os textos 001 a 010 na seção 2.6 da EF.",
+            "Criar ZEWM_M_ETQ_RECEB no pacote ZPKG_T3_EWM com esses textos em inglês.",
+            "Gravar os mesmos textos em português e ativar."
+          ],
+          "objects": [
+            {
+              "type": "MSAG",
+              "name": "ZEWM_M_ETQ_RECEB",
+              "action": "create",
+              "package": "ZPKG_T3_EWM",
+              "description": "Mensagens 001 a 010 conforme a seção 2.6 da EF. 006 é aviso de tipo de depósito vazio. 008 é erro do ADS. 009 é impressora de contingência vazia ou inativa. 010 é falha de spool."
+            }
+          ],
+          "references": [
+            "00_spec/EWM001_GAP038_Etiqueta_Recebimento_EF.docx seção 2.6",
+            "01_analise/DEVELOPMENT_PLAN.md seção Mensagens"
+          ],
+          "constraints": [
+            "ZEWM_ETQ está apagada em ZPKG_T3_EWM_PSA_LABEL. Não recriar esse nome.",
+            "Não reutilizar ZEWMM_ETQ_SEP.",
+            "Pacote ZPKG_T3_EWM e task DS4K900902."
+          ],
+          "acceptance": [
+            "ZEWM_M_ETQ_RECEB ativa em ZPKG_T3_EWM com as mensagens 001 a 010 da seção 2.6.",
+            "Textos em inglês e português.",
+            "ZEWM_ETQ e ZEWMM_ETQ_SEP não foram alteradas."
+          ],
+          "tools": [
+            "adt_create_object",
+            "adt_save_source",
+            "adt_activate"
+          ]
+        },
+        "development_requested_at": "2026-12-14T18:27:00.648Z",
+        "confirmed_at": "2026-12-14T18:37:17.406Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.4",
+        "title": "Coleta, preço e regras da etiqueta na classe",
+        "status": "concluido",
+        "execution": "auto",
+        "evidence": "ZCL_EWM_ETQ_RECEB ativa (checklist vazio) na DS4K900489. QR_INB sem zeros. Preço RN07 (NetPriceAmount/NetPriceQuantity + I_ProductUnitsOfMeasure); sem preço, 005 e segue. Depósito: I_EWM_PlantStorLocMapToWhse, EWMWarehouse 3700. 002/003/004 bloqueiam. LGTYP vazio: 006 e imprime. Descrição em P, data DD/MM/AA, decimais com vírgula. Prc, Cx e REV 0000 iguais. Mensagens ZEWMM_ETQ_RECEB.",
+        "dependsOn": [
+          "2.1",
+          "2.2",
+          "2.3"
+        ],
+        "guide": {
+          "goal": "Aplicar em ZCL_EWM_ETQ_RECEB o que a spec pede e o código ainda não faz na coleta e na checagem.",
+          "steps": [
+            "Reler select_data, check_data e execute antes de gravar.",
+            "Preencher QR_INB com o número da inbound sem zeros.",
+            "Trocar o bloqueio de peso pela RN07 de preço e manter as origens de Prc, Cx e REV.",
+            "Ler o depósito em I_EWM_PlantStorLocMapToWhse.",
+            "Bloquear UC diferente de ETQ e material com lote obrigatório sem lote.",
+            "Converter unidade, data e decimais no formato da spec e buscar a descrição em português.",
+            "Trocar o log livre pelas mensagens ZEWM_M_ETQ_RECEB. Tipo de depósito vazio vira aviso 006, sem bloquear.",
+            "Ativar a classe."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "select_data e check_data: inbound, preço, depósito, tipo de UC, lote, conversões, descrição PT e mensagens."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md",
+            "ZCL_EWM_ETQ_RECEB no KOMATSU_DS4_100"
+          ],
+          "constraints": [
+            "Manter a lógica que já confere com a spec: HU_READ, item da inbound, fornecedor, QA/IN F1 e Q1, quantidade e REV 0000.",
+            "3700, ETQ, F1 e Q1 ficam literais.",
+            "Não trocar leitura por CDS se o resultado correto mudar.",
+            "Classe de mensagem ZEWM_M_ETQ_RECEB, não o texto livre 00/398."
+          ],
+          "acceptance": [
+            "QR_INB sai sem zeros à esquerda.",
+            "Preço segue a RN07 e o bloqueio por peso bruto some.",
+            "Tipo de depósito vazio gera a mensagem 006 e não impede a impressão.",
+            "UC que não é ETQ não imprime. Lote obrigatório ausente não imprime.",
+            "Depósito vem de I_EWM_PlantStorLocMapToWhse.",
+            "Descrição em português, data DD/MM/AA e decimais brasileiros independentes do usuário.",
+            "Prc, Cx e REV continuam nas origens atuais. REV vazio permanece 0000."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_check_syntax",
+            "adt_activate"
+          ]
+        },
+        "development_requested_at": "2026-12-14T18:59:29.303Z",
+        "confirmed_at": "2026-12-14T19:48:23.729Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.5",
+        "title": "Layout ZPL do desenho novo no PRINT_DATA",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Análise do spool no client 110: o # da SP01 é a quebra de linha do template, não um caractere do ZPL. A lista corta a linha e o trecho copiado parte comandos no meio. Campos realmente vazios nesse teste: Prc e Cx (ZZ1_PRC_DLH, ZZ1_PRC_PDH e ZZ1_CAIXA_DLI vazios) e posição (sem bin em /SCWM/BINMAT; mensagem 007 informativa, não bloqueia). Quantidade 100,000 é o valor 100 com três decimais. Sem alteração de código.",
+        "evidence": "Classe ativa na DS4K900489. Spool do client 110 conferido com o PRINT_DATA: # é a quebra de linha na SP01. Prc, Cx e posição vazios pelo dado de origem. Quantidade 100 com 3 decimais.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Deixar o PRINT_DATA da ZCL_EWM_ETQ_RECEB com o ZPL do layout novo, sem criar formulário Adobe.",
+          "steps": [
+            "Manter o ZPL validado no conversor: faixa única com fornecedor, processo e pedido à esquerda e inbound com QR à direita.",
+            "Imprimir preço unitário e total no lugar do peso. Preço zerado sai em branco.",
+            "Ativar a classe na request em que ela já está locada."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "PRINT_DATA monta o ZPL do layout novo. Não cria formulário Adobe."
+            }
+          ],
+          "references": [
+            "00_spec/layout_novo.png",
+            "ZCL_EWM_ETQ_RECEB método PRINT_DATA"
+          ],
+          "constraints": [
+            "Não criar ZEWMS_ETQ_RECEB nem ZEWMS_ETQ_RECEB_IF.",
+            "Não trocar o spool RSPO por FP_JOB_OPEN.",
+            "Quantidade segue com três decimais. Preço zerado sai em branco.",
+            "QR do material com magnificação 3, dentro da faixa. QR da inbound com correção M."
+          ],
+          "acceptance": [
+            "PRINT_DATA gera a faixa única de fornecedor, processo e pedido à esquerda e inbound com QR à direita.",
+            "Preço unitário e total aparecem no lugar do peso.",
+            "A classe está ativa na DS4K900489.",
+            "Nenhum formulário Adobe novo foi criado."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_activate",
+            "adt_run_tests"
+          ]
+        },
+        "development_requested_at": "2026-12-14T19:50:54.807Z",
+        "adjustment_requested_at": "2026-12-14T21:58:05.158Z",
+        "adjustment_note": "Ao analise na SP01 fazendo um teste em DS4 client 110, foi retornado o seguinte texto:\n^XA#^CI28#^PW840#^LL520#^LH0,0#^FO0,0^GB840,520,3^FS#^FO0,42^GB790,3,3^FS#^FO0,1\n^FO370,274^GB3,100,3^FS#^FO615,274^GB3,100,3^FS#^FO0,7^A0N,34,34^FB790,1,0,C^FDE\n LIMITADA^FS#^FO14,214^A0N,20,18^FDPrc:    Cx: ^FS#^FO14,244^A0N,18,16^FDPD: 450\nDQtde^FS#^FO20,320^A0N,18,18^FDdecl. NF^FS#^FO175,299^A0N,48,45^FD100,000^FS#^FO\n^FO270,395^A0N,18,18^FDPosição Dep:^FS#^FO205,435^A0N,43,40^FB340,1,0,C^FD^FS#^F\n\nAnalise se realmente está correto, com todos os valores que eram previsto por parametro e quantidade de caracteres. Verifique se será necessário algum ajuste ou é apenas config de saida da zebra",
+        "confirmed_at": "2026-12-14T22:06:25.551Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.6",
+        "title": "Spool permanece em ZPL no PRINT_DATA",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "A troca do ZPL por formulário Adobe foi descartada. O PRINT_DATA continua montando o ZPL e abrindo o spool por RSPO.",
+        "evidence": "Mesma ativação da ZCL_EWM_ETQ_RECEB na DS4K900489. print_data não chama FP_JOB_OPEN nem ZEWMS_ETQ_RECEB.",
+        "dependsOn": [
+          "2.5"
+        ],
+        "guide": {
+          "goal": "Manter a impressão em ZPL no spool RSPO do PRINT_DATA.",
+          "steps": [
+            "Não criar formulário Adobe.",
+            "Manter as chamadas RSPO_SR no print_data, com o ZPL da tarefa 2.5.",
+            "Não chamar FP_JOB_OPEN."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "print_data segue com ZPL e RSPO. Sem formulário Adobe."
+            }
+          ],
+          "references": [
+            "ZCL_EWM_ETQ_RECEB método PRINT_DATA"
+          ],
+          "constraints": [
+            "Não criar ZEWMS_ETQ_RECEB.",
+            "Não criar módulo de função Z_EWM_ETQ_RECEB_PRINT.",
+            "A contingência de impressora continua fora desta tarefa."
+          ],
+          "acceptance": [
+            "print_data monta ZPL e chama RSPO.",
+            "Não há chamada a ZEWMS_ETQ_RECEB nem a FP_JOB_OPEN."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_activate"
+          ]
+        },
+        "confirmed_at": "2026-12-14T22:19:10.881Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.7",
+        "title": "Impressora de contingência",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Constante abreviada para ZEWM_ETQ_PRN_3700 (17 caracteres). Grupo EWM_PARAMETERS, processo GOODS_RECEIPT_LABEL, parâmetro PRINTER, get_single. Grupo ausente, inativa ou vazia segue na mensagem 009 e status 2. Cadastro no app ainda é manual.",
+        "evidence": "ZCL_EWM_ETQ_RECEB ativa na DS4K900489. Sintaxe ok. 13 testes de LTCL_ETQ sem falha.",
+        "guide": {
+          "goal": "Usar a impressora de contingência cadastrada em ZCL_XX_CONSTANTES quando o PPF não trouxer destino.",
+          "steps": [
+            "Confirmar o nome da constante com o que o usuário informar. Sem nome, manter a tarefa bloqueada.",
+            "Ler o destino do PPF. Se vier vazio, chamar get_single de ZCL_XX_CONSTANTES com o grupo, o processo e o nome confirmados.",
+            "Se o retorno vier vazio ou a constante estiver inativa, gravar a mensagem 009 e status 2."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "Fallback de destino só depois do nome da constante. Mensagem 009 se vazio ou inativo."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seção Impressora de contingência"
+          ],
+          "constraints": [
+            "Parar se o nome da constante ainda não foi informado.",
+            "Usar somente ZCL_XX_CONSTANTES. Não cadastrar o parâmetro no SAP.",
+            "Não usar TVARVC."
+          ],
+          "acceptance": [
+            "Com a impressora do PPF vazia, a classe lê a constante pelo nome informado e usa o valor.",
+            "Constante vazia ou inativa gera a mensagem 009 e status 2, sem impressora fixa no código."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_save_source",
+            "adt_activate"
+          ]
+        },
+        "development_requested_at": "2026-12-14T22:13:02.136Z",
+        "confirmed_at": "2026-12-15T13:30:57.395Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      },
+      {
+        "id": "2.8",
+        "title": "Testes unitários da classe",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Os 13 testes de LTCL_ETQ já existiam e passaram de novo depois do ZPL. Não cobrem o texto do template.",
+        "evidence": "adt_run_tests da ZCL_EWM_ETQ_RECEB depois do layout: 13 métodos de LTCL_ETQ, sem falha nem alerta.",
+        "dependsOn": [
+          "2.4"
+        ],
+        "guide": {
+          "goal": "Cobrir com ABAP Unit a decisão de imprimir e os cálculos do delta.",
+          "steps": [
+            "Gravar os testes com dobro das leituras externas para os casos do aceite.",
+            "Executar adt_run_tests e corrigir falha do código de produção."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "change",
+              "package": "ZPKG_T3_EWM",
+              "description": "Classe local de teste de ZCL_EWM_ETQ_RECEB."
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md seção Testes",
+            "KS-155"
+          ],
+          "constraints": [
+            "Dobro da leitura externa. Sem spool e sem Zebra.",
+            "Não depende da constante da impressora.",
+            "Não assertar o texto do ZPL."
+          ],
+          "acceptance": [
+            "Os testes falham se a regra correspondente for retirada.",
+            "Cobrem F1, Q1 e outro tipo de QA/IN, lote, preço com unidade diferente de 1, conversão, DOCNO e QR sem zeros, e as mensagens 005 e 006 sem bloquear."
+          ],
+          "tools": [
+            "adt_save_testclass_source",
+            "adt_run_tests",
+            "adt_activate"
+          ]
+        },
+        "confirmed_at": "2026-12-14T22:20:54.616Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "3": [
+      {
+        "id": "3.1",
+        "title": "Revisão do delta contra o plano",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "Revisão gravada em 03_review/revisao-gap038.md. Delta conferido no código ativo. Layout permanece ZPL por decisão do usuário. Pendências: impressora 2.7, pré-visualização sem spool, condição PPF e ATC. Sem achado Alto ou Crítico.",
+        "evidence": "TADIR ZPKG_T3_EWM sem DELFLAG. QR_INB /SCWM/DE_DOCNO_EXT. T100 ZEWMM_ETQ_RECEB 001-010 P e E. BAdI chama ZCL_EWM_ETQ_RECEB. Sem formulário ZEWMS_ETQ_RECEB.",
+        "dependsOn": [
+          "2.8"
+        ],
+        "guide": {
+          "goal": "Conferir se o delta aprovado está no código ativo.",
+          "steps": [
+            "Ler o plano e os objetos ativos.",
+            "Registrar o que a spec pede, o que o código faz e o que ficou pendente."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "read"
+            },
+            {
+              "type": "MSAG",
+              "name": "ZEWMM_ETQ_RECEB",
+              "action": "read"
+            },
+            {
+              "type": "TABL",
+              "name": "ZSEWM_PPFRTAG",
+              "action": "read"
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md",
+            ".cursor/skills/auditoria-desenvolvimento/SKILL.md"
+          ],
+          "constraints": [
+            "Review não fecha só com ATC zero e teste verde.",
+            "Não alterar status do Jira.",
+            "O layout da etiqueta está no ZPL do PRINT_DATA. Não existe formulário ZEWMS_ETQ_RECEB."
+          ],
+          "acceptance": [
+            "A review confere cada item do plano com o objeto ativo no DS4_100, tratando o layout como ZPL no PRINT_DATA.",
+            "A impressora de contingência entra como pendência se a tarefa 2.7 seguir bloqueada."
+          ],
+          "tools": [
+            "adt_read_source",
+            "adt_execute_sql_query"
+          ]
+        },
+        "development_requested_at": "2026-12-14T22:21:09.961Z",
+        "confirmed_at": "2026-12-14T22:27:38.440Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "4": [
+      {
+        "id": "4.1",
+        "title": "ATC dos objetos alterados",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "ATC da classe e da estrutura com a variante do customizing. Worklist 002248379B461FE1BE81B4C49F5E104C. P1 a P4 zerados. Resultado em 04_atc/atc-gap038.md. A classe de mensagens não entra: a tool não aceita o tipo MSAG.",
+        "evidence": "CLAS ZCL_EWM_ETQ_RECEB e TABL ZSEWM_PPFRTAG: P1 0, P2 0, P3 0, P4 0. Worklist 002248379B461FE1BE81B4C49F5E104C.",
+        "dependsOn": [
+          "3.1"
+        ],
+        "guide": {
+          "goal": "Rodar o ATC dos objetos do delta e tratar o que for correção de código.",
+          "steps": [
+            "Executar o ATC no pacote ZPKG_T3_EWM para os objetos do delta.",
+            "Corrigir erro de código e rodar de novo.",
+            "Guardar o resultado em 04_atc."
+          ],
+          "objects": [
+            {
+              "type": "CLAS",
+              "name": "ZCL_EWM_ETQ_RECEB",
+              "action": "read"
+            },
+            {
+              "type": "TABL",
+              "name": "ZSEWM_PPFRTAG",
+              "action": "read"
+            },
+            {
+              "type": "MSAG",
+              "name": "ZEWMM_ETQ_RECEB",
+              "action": "read"
+            }
+          ],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md"
+          ],
+          "constraints": [
+            "Variante do projeto Komatsu. Não baixar prioridade de finding para fechar."
+          ],
+          "acceptance": [
+            "ATC dos objetos alterados sem erro aberto, ou cada erro registrado com a exceção aprovada."
+          ],
+          "tools": [
+            "adt_run_atc",
+            "adt_read_atc_results"
+          ]
+        },
+        "development_requested_at": "2026-12-14T22:27:39.216Z",
+        "confirmed_at": "2026-12-14T22:28:57.945Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "5": [
+      {
+        "id": "5.1",
+        "title": "Cenários T01 a T22 com a equipe funcional no DS4_110",
+        "status": "bloqueado",
+        "execution": "manual",
+        "detail": "A validação na impressora fica com a equipe funcional e o cliente. Neste ambiente não há impressora que comprove a etiqueta. A massa de UC do depósito 3700 está no client 110.",
+        "dependsOn": [
+          "4.1"
+        ],
+        "verification": [
+          "Evidência dos cenários T01 a T22 produzida pela equipe funcional no client 110, em especial T07, T08, T10, T11, T16, T18, T19 e T22.",
+          "T22 mostra a leitura do QR da inbound no RF do client 110."
+        ]
+      },
+      {
+        "id": "5.2",
+        "title": "Conferir a condição PPF no DS4_110",
+        "status": "concluido",
+        "execution": "manual",
+        "detail": "Conferir a condição no client 110, onde está a massa de UC ETQ do depósito 3700.",
+        "evidence": "Client 110. /1CN/CPHSAPHU001: depósito 3700, etapa I, tipo ETQ, ação ZEWM_ETQ_RECEB, impressora ZPL1. PPFTTTCU: DSPTCHTIME 4 (ao gravar), CHANGEABLE X, MULTIPLE vazio, merge /SCDL/CL_MERGE_MAX1D_MIN1_PPF. Meio CL_METHODCALL_CUST_PPF; ZCL_IM_EWM_ETQ_RECEB chama ZCL_EWM_ETQ_RECEB.",
+        "verification": [
+          "/SCWM/PRHU6 no client 110, com depósito 3700, tipo de UC ETQ, processamento imediato e reavaliação na gravação do aviso.",
+          "No máximo uma ação com sucesso por UC.",
+          "A ação continua em ZCL_IM_EWM_ETQ_RECEB."
+        ],
+        "validation_requested_at": "2026-12-15T13:57:27.930Z",
+        "confirmed_at": "2026-12-15T14:01:58.966Z",
+        "confirmed_by": "usuario (Factory Wizard) + validação da IA no SAP"
+      }
+    ],
+    "6": [
+      {
+        "id": "6.1",
+        "title": "Especificação técnica e relatório de testes",
+        "status": "concluido",
+        "execution": "auto",
+        "detail": "ET-GAP038.pdf em 06_doc e RT-GAP038.pdf em 05_testes. Unitários 13/13 e ATC sem finding. T01 a T22 continuam com a equipe funcional. Cutover não gerado: não há atividade de implantação.",
+        "evidence": "ET-GAP038.pdf (06_doc) e RT-GAP038.pdf (05_testes). adt_run_tests: LTCL_ETQ, 13 métodos, 0 falhas. adt_run_atc worklist 002248379B461FE1BE9213A5A3F3D04C, P1 a P4 = 0.",
+        "dependsOn": [
+          "5.1"
+        ],
+        "guide": {
+          "goal": "Gerar a documentação do delta aprovado.",
+          "steps": [
+            "Gerar a especificação técnica com os trechos que comprovam inbound, preço, layout ZPL no PRINT_DATA e mensagens.",
+            "Gerar o relatório de testes com o resultado unitário, o ATC e a evidência funcional recebida."
+          ],
+          "objects": [],
+          "references": [
+            "01_analise/DEVELOPMENT_PLAN.md",
+            "KS-156"
+          ],
+          "constraints": [
+            "Usar as skills de documento do GAP. Sem plano de cutover, porque não há carga de dados."
+          ],
+          "acceptance": [
+            "A especificação técnica e o relatório de testes estão em 06_doc, com o código que comprova o delta."
+          ],
+          "tools": [
+            "adt_read_source"
+          ]
+        },
+        "confirmed_at": "2026-12-15T14:42:35.138Z",
+        "confirmed_by": "usuario (Factory Wizard)"
+      }
+    ],
+    "7": [
+      {
+        "id": "7.1",
+        "title": "Encerrar o GAP depois das evidências",
+        "status": "pendente",
+        "execution": "manual",
+        "dependsOn": [
+          "6.1",
+          "5.2"
+        ],
+        "verification": [
+          "Documentos em 06_doc e cenários T01 a T22 registrados.",
+          "Task DS4K900902 com os objetos do delta."
+        ]
+      }
+    ]
+  }
+}

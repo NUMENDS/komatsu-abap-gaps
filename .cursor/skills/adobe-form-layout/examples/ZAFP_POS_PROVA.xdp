@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xdp:xdp xmlns:xdp="http://ns.adobe.com/xdp/" timeStamp="2026-12-02T02:20:00Z" uuid="c4d8e1f2-6a30-4b71-9c85-1d2e3f4a5b6c">
+<template xmlns="http://www.xfa.org/schema/xfa-template/2.8/">
+<subform layout="tb" name="data" w="196.85mm">
+<pageSet>
+<pageArea id="Page1" name="Page1">
+<contentArea h="284.3001mm" w="197.3002mm" x="0.25in" y="0.25in"/>
+<medium long="297mm" short="210mm" stock="a4"/>
+</pageArea>
+</pageSet>
+<subform layout="tb" name="sfMain" w="196.85mm">
+<subform name="sfHeader" w="196.85mm" h="36mm">
+<draw name="BoxEsq" x="0mm" y="0mm" w="90mm" h="32mm"><value><rectangle><edge thickness="0.5pt"/><corner thickness="0.5pt"/></rectangle></value></draw>
+<draw name="TxtEsq" x="2mm" y="8mm" w="86mm" h="8mm"><font typeface="Courier New" size="8pt" weight="bold"/><para vAlign="middle"/><value><text>METODO POSICAO</text></value></draw>
+<draw name="BoxMid" x="92mm" y="0mm" w="40mm" h="32mm"><value><rectangle><edge thickness="0.5pt"/><fill><color value="255,243,180"/></fill></rectangle></value></draw>
+<draw name="TxtMid" x="94mm" y="8mm" w="36mm" h="8mm"><font typeface="Courier New" size="14pt" weight="bold"/><para hAlign="center" vAlign="middle"/><value><text>DANFE</text></value></draw>
+<draw name="BoxDir" x="134mm" y="0mm" w="62.5mm" h="32mm"><value><rectangle><edge thickness="0.5pt"/><corner thickness="0.5pt"/></rectangle></value></draw>
+<draw name="TxtDir" x="136mm" y="8mm" w="58mm" h="8mm"><font typeface="Courier New" size="7pt" weight="bold"/><para vAlign="middle"/><value><text>CHAVE AO LADO</text></value></draw>
+</subform>
+<subform name="sfItems" layout="tb" w="196.85mm">
+<subform name="ItemSet" layout="table" columnWidths="40mm 80.5mm 36mm 40mm">
+<overflow leader="ItemHead"/>
+<subform name="ItemHead" layout="row">
+<draw h="5mm"><font typeface="Courier New" size="6pt" weight="bold"/><value><text>CODIGO</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt" weight="bold"/><value><text>DESCRICAO</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt" weight="bold"/><value><text>QTDE</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt" weight="bold"/><value><text>VALOR</text></value></draw>
+</subform>
+<subform name="ItemRow" layout="row">
+<draw h="5mm"><font typeface="Courier New" size="6pt"/><value><text>001</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt"/><value><text>ITEM LADO A LADO</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt"/><value><text>10</text></value></draw>
+<draw h="5mm"><font typeface="Courier New" size="6pt"/><value><text>0,00</text></value></draw>
+</subform>
+</subform>
+</subform>
+<subform name="sfFoot" w="196.85mm" h="16mm">
+<draw name="BoxA" x="0mm" y="2mm" w="96mm" h="12mm"><value><rectangle><edge thickness="0.5pt"/></rectangle></value></draw>
+<draw name="TxtA" x="2mm" y="4mm" w="90mm" h="6mm"><font typeface="Courier New" size="7pt" weight="bold"/><value><text>FAIXA DOIS</text></value></draw>
+<draw name="BoxB" x="100mm" y="2mm" w="96mm" h="12mm"><value><rectangle><edge thickness="0.5pt"/></rectangle></value></draw>
+<draw name="TxtB" x="102mm" y="4mm" w="90mm" h="6mm"><font typeface="Courier New" size="7pt" weight="bold"/><value><text>CAIXA DIREITA</text></value></draw>
+</subform>
+</subform>
+</subform>
+</template>
+<connectionSet xmlns="http://www.xfa.org/schema/xfa-connection-set/2.1/">
+<xsdConnection dataDescription="data" name="FP_TEST_00"><uri/><rootElement>data</rootElement></xsdConnection>
+</connectionSet>
+</xdp:xdp>

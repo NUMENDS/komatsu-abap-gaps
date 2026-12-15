@@ -7,3 +7,4 @@ tarefas.json.*.tmp
 
 # Uploads temporários do wizard. Hoje ficam em KOMATSU/EF, já ignorada.
 .factory-wizard-staging/
+APOIO
