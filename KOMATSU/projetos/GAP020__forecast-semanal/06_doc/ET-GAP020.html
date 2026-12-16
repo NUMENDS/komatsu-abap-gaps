@@ -228,15 +228,15 @@
       <tr><th>Módulo</th><td>MM</td></tr>
       <tr><th>Projeto</th><td>Komatsu</td></tr>
       <tr><th>Desenvolvedor</th><td>AMATTOS</td></tr>
-      <tr><th>Data</th><td>09/12/2026</td></tr>
-      <tr><th>Versão</th><td>1.0</td></tr>
+      <tr><th>Data</th><td>16/12/2026</td></tr>
+      <tr><th>Versão</th><td>1.1</td></tr>
       <tr><th>Status</th><td>Em revisão</td></tr>
       <tr><th>Especificação funcional</th><td>EF_GAP-020_v1.docx · versão 2.1 · 02/12/2026</td></tr>
       <tr><th>Requisitos da spec</th><td>RF01, RF02, RF03, RF04, RF05, RF06, RF07, RF08, RF09, RF10</td></tr>
     </table>
 
     <h2>2. Objetivo</h2>
-    <p>Este documento apresenta a especificação técnica do GAP020 Forecast semanal (request DS4K900805). O comprador consulta no SAP GUI a programação semanal dos pedidos de compra nascidos de requisição e o mesmo processamento grava um arquivo .xls por fornecedor. A solução comprova a aderência à especificação funcional EF_GAP-020, versão 2.1.</p>
+    <p>Este documento apresenta a especificação técnica do GAP020 Forecast semanal (request de workbench DS4K900805 e customizing DS4K900889). O comprador consulta no SAP GUI a programação semanal dos pedidos de compra nascidos de requisição e o mesmo processamento grava um arquivo .xls por fornecedor. A manutenção dos parâmetros fica em três apps Fiori. A solução comprova a aderência à especificação funcional EF_GAP-020, versão 2.1.</p>
     <table class="field-grid">
       <tr><th>Problema que resolve</th><td>O comprador precisa ver o cronograma semanal dos pedidos e deixar o mesmo conteúdo disponível para o site da Komatsu.</td></tr>
       <tr><th>Resultado esperado pela spec</th><td>A transação abre a tela de seleção, monta a grade ALV em blocos De/Para e grava um .xls por fornecedor no diretório cadastrado, no horizonte de até 24 semanas.</td></tr>
@@ -251,8 +251,16 @@ ZMMR_FORECAST_SEMANAL
     ↓
 CDS de pedido, item, divisão, preço, histórico e produto
     ↓
-Grade ALV e arquivo SpreadsheetML por fornecedor</div>
-    <p>O programa ZMMR_FORECAST_SEMANAL lê tipo de pedido, código Forec e diretório nas tabelas SM30. Seleciona pedidos pelas CDS released, aplica autorização de centro e organização de compras, distribui as quantidades da divisão nas semanas e exibe a grade. Em seguida grava um arquivo SpreadsheetML por fornecedor com OPEN DATASET. O IPI sai da leitura direta de J_1BTXIP1, exceção já prevista na especificação. Revisão, Rese e Recof vêm dos custom fields do centro do produto.</p>
+MARA-KZREV e custom fields Rese/Recof
+    ↓
+Grade ALV e arquivo SpreadsheetML por fornecedor
+
+Fiori · ZUI5_FCST_COMP / OTYPE / PARAM
+    ↓
+ZMM_UI_FORECAST_MAINT_O4
+    ↓
+ZMMT_FCST_COMP / OTYPE / PARAM</div>
+    <p>O programa ZMMR_FORECAST_SEMANAL lê tipo de pedido, código Forec e diretório nas tabelas ZMMT_FCST_OTYPE, ZMMT_FCST_COMP e ZMMT_FCST_PARAM. Seleciona pedidos pelas CDS released, aplica autorização de centro e organização de compras, distribui as quantidades da divisão nas semanas e exibe a grade. Em seguida grava um arquivo SpreadsheetML por fornecedor com OPEN DATASET. O IPI sai da leitura direta de J_1BTXIP1, exceção já prevista na especificação. A revisão do material sai de MARA-KZREV. Rese e Recof continuam nos custom fields do centro do produto. Os três apps Fiori publicam a manutenção dessas tabelas no catálogo ZBC_FORECAST_MAINT e no grupo ZBG_FORECAST_MAINT.</p>
     <table class="data">
       <thead>
         <tr>
@@ -265,15 +273,23 @@ Grade ALV e arquivo SpreadsheetML por fornecedor</div>
         
         <tr><td>Programa</td><td>ZMMR_FORECAST_SEMANAL</td><td>Tela de seleção, grade ALV e arquivo</td></tr>
         
-        <tr><td>Transação</td><td>ZMM_FORECAST_WEEKLY</td><td>Relatório do comprador, programa ZMMR_FORECAST_SEMANAL, tela 1000</td></tr>
+        <tr><td>Transação</td><td>ZMM_FORECAST_WEEKLY</td><td>Relatório do comprador</td></tr>
         
         <tr><td>Classe de mensagens</td><td>ZMMM_FORECAST_SEM</td><td>M-01 (001) e M-02 (002)</td></tr>
         
-        <tr><td>Tabela</td><td>ZMMT_GAP020_EMP</td><td>Código Forec por empresa, SM30</td></tr>
+        <tr><td>Tabela</td><td>ZMMT_FCST_COMP</td><td>Código Forec por empresa</td></tr>
         
-        <tr><td>Tabela</td><td>ZMMT_GAP020_TPO</td><td>Tipos de pedido admitidos, SM30</td></tr>
+        <tr><td>Tabela</td><td>ZMMT_FCST_OTYPE</td><td>Tipos de pedido admitidos</td></tr>
         
-        <tr><td>Tabela</td><td>ZMMT_GAP020_AMB</td><td>Diretório, horizonte e condição de preço, SM30</td></tr>
+        <tr><td>Tabela</td><td>ZMMT_FCST_PARAM</td><td>Diretório, horizonte e condição de preço</td></tr>
+        
+        <tr><td>Serviço OData</td><td>ZMM_UI_FORECAST_MAINT_O4</td><td>Binding da manutenção dos parâmetros</td></tr>
+        
+        <tr><td>App Fiori</td><td>ZUI5_FCST_COMP</td><td>Manutenção do código por empresa</td></tr>
+        
+        <tr><td>App Fiori</td><td>ZUI5_FCST_OTYPE</td><td>Manutenção dos tipos de pedido</td></tr>
+        
+        <tr><td>App Fiori</td><td>ZUI5_FCST_PARAM</td><td>Manutenção de diretório, horizonte e condição</td></tr>
         
       </tbody>
     </table>
@@ -339,7 +355,7 @@ ENDMETHOD.</code></pre>
     <div class="proof">
       <h4>RF03 — Tipo de pedido e mensagem sem dados</h4>
       <table class="meta">
-        <tr><th>Spec</th><td>O tipo sai de ZMMT_GAP020_TPO. Tipo vazio não traz pedido e emite M-01. Sem linha elegível, emite M-01 e não gera arquivo.</td></tr>
+        <tr><th>Spec</th><td>O tipo sai de ZMMT_FCST_OTYPE. Tipo vazio não traz pedido e emite M-01. Sem linha elegível, emite M-01 e não gera arquivo.</td></tr>
         <tr><th>Objeto</th><td>ZMMR_FORECAST_SEMANAL→RUN, LOAD_SETTINGS</td></tr>
       </table>
       <pre><code>METHOD run.
@@ -360,13 +376,13 @@ ENDMETHOD.</code></pre>
 ENDMETHOD.
 
 METHOD load_settings.
-  SELECT bsart FROM zmmt_gap020_tpo WHERE bsart &lt;&gt; @space INTO TABLE @DATA(lt_tpo).
+  SELECT bsart FROM zmmt_fcst_otype WHERE bsart &lt;&gt; @space INTO TABLE @DATA(lt_tpo).
   IF has_order_type( lt_bsart ) = abap_false.
     rv_ok = abap_false.
     RETURN.
   ENDIF.
   SELECT SINGLE dir_path, semanas, kschl
-    FROM zmmt_gap020_amb
+    FROM zmmt_fcst_param
     INTO @DATA(ls_amb).
   gv_weeks = ls_amb-semanas.
   IF gv_weeks &lt; 1 OR gv_weeks &gt; 24.
@@ -450,7 +466,7 @@ SORT gt_out BY sort_matnr sort_werks sort_lgort sort_ebeln sort_seq.</code></pre
       <h4>RF07 — Preço, IPI e nota</h4>
       <table class="meta">
         <tr><th>Spec</th><td>O preço usa a condição ativa cadastrada, senão o preço líquido, com vírgula e duas casas. O IPI sai da vigência do NCM. A nota é a referência mais recente do histórico até a data de execução.</td></tr>
-        <tr><th>Objeto</th><td>ZMMR_FORECAST_SEMANAL→BUILD, IPI_RATE, FORMAT_AMOUNT</td></tr>
+        <tr><th>Objeto</th><td>ZMMR_FORECAST_SEMANAL→BUILD, FORMAT_AMOUNT</td></tr>
       </table>
       <pre><code>SELECT purchaseorder, pricingdocumentitem, conditiontype,
        conditionratevalue, conditioninactivereason,
@@ -460,9 +476,6 @@ SORT gt_out BY sort_matnr sort_werks sort_lgort sort_ebeln sort_seq.</code></pre
     AND conditiontype = @gv_kschl
     AND conditioninactivereason = ''
   INTO TABLE @DATA(lt_price).
-SORT lt_price BY purchaseorder pricingdocumentitem
-                pricingprocedurestep DESCENDING
-                pricingprocedurecounter DESCENDING.
 
 SELECT nbmcode, validfrom, rate, exempt
   FROM j_1btxip1
@@ -480,7 +493,7 @@ ENDMETHOD.</code></pre>
     <div class="proof">
       <h4>RF08 — Arquivo por fornecedor</h4>
       <table class="meta">
-        <tr><th>Spec</th><td>Um .xls por fornecedor, em SpreadsheetML, no diretório da tabela de ambiente. Diretório vazio mantém a grade e emite M-02. O nome do arquivo sai sem zeros à esquerda.</td></tr>
+        <tr><th>Spec</th><td>Um .xls por fornecedor, em SpreadsheetML, no diretório da tabela de parâmetros. Diretório vazio mantém a grade e emite M-02. O nome do arquivo sai sem zeros à esquerda.</td></tr>
         <tr><th>Objeto</th><td>ZMMR_FORECAST_SEMANAL→WRITE_FILES</td></tr>
       </table>
       <pre><code>METHOD write_files.
@@ -520,30 +533,32 @@ APPEND xml_cell( iv_value = ls_txt-forecast iv_span = lv_span_prev ) TO lt_cell.
     </div>
     
     <div class="proof">
-      <h4>RF10 — Parâmetros SM30 e campos de centro</h4>
+      <h4>RF10 — Parâmetros e campos do material</h4>
       <table class="meta">
-        <tr><th>Spec</th><td>Empresa, tipo de pedido e diretório ficam em SM30. Revisão, Rese e Recof vêm do centro do produto e S/N aparece como Sim ou Não.</td></tr>
-        <tr><th>Objeto</th><td>ZMMT_GAP020_EMP, ZMMT_GAP020_TPO, ZMMT_GAP020_AMB, ZMMR_FORECAST_SEMANAL→MAP_FLAG</td></tr>
+        <tr><th>Spec</th><td>Empresa, tipo de pedido e diretório ficam nas tabelas de parâmetro, mantidas pelos apps Fiori. A revisão sai de MARA-KZREV. Rese e Recof vêm do centro do produto e S/N aparece como Sim ou Não.</td></tr>
+        <tr><th>Objeto</th><td>ZMMT_FCST_COMP, ZMMT_FCST_OTYPE, ZMMT_FCST_PARAM, ZMMR_FORECAST_SEMANAL→BUILD, MAP_FLAG</td></tr>
       </table>
-      <pre><code>define table zmmt_gap020_emp {
+      <pre><code>define table zmmt_fcst_comp {
   key client : mandt not null;
   key bukrs  : bukrs not null;
-  forec      : zmme_forec_code;
+  forec      : zmme_fcst_code;
 }
 
-define table zmmt_gap020_tpo {
+define table zmmt_fcst_otype {
   key client : mandt not null;
   key bsart  : bsart not null;
 }
 
-define table zmmt_gap020_amb {
-  key client : mandt not null;
-  dir_path   : zmme_dir_path;
-  semanas    : zmme_forecast_wks;
-  kschl      : kschl;
+define table zmmt_fcst_param {
+  key client   : mandt not null;
+  key ambiente : zmme_fcst_env not null;
+  dir_path     : zmme_fcst_path;
+  semanas      : zmme_fcst_wks;
+  kschl        : kschl;
 }
 
-ls_de-rev = ls_plant-zz1_material_review_plt.
+SELECT matnr, kzrev FROM mara INTO TABLE @lt_rev.
+ls_de-rev = ls_rev-kzrev.
 ls_de-rese = map_flag( ls_plant-zz1_mat_spec_regime_plt ).
 ls_de-recof = map_flag( ls_plant-zz1_mat_recof_regime_plt ).
 
@@ -574,7 +589,7 @@ ENDMETHOD.</code></pre>
         
         <tr><td>RF02</td><td>A data-base é a data de execução. A primeira coluna é a segunda seguinte; se a execução já cair numa segunda, soma sete dias. Data anterior cai em Atras. Semana além do horizonte sai da grade.</td><td>ZMMR_FORECAST_SEMANAL→FIRST_MONDAY, PERIOD_INDEX</td><td>Sim</td></tr>
         
-        <tr><td>RF03</td><td>O tipo sai de ZMMT_GAP020_TPO. Tipo vazio não traz pedido e emite M-01. Sem linha elegível, emite M-01 e não gera arquivo.</td><td>ZMMR_FORECAST_SEMANAL→RUN, LOAD_SETTINGS</td><td>Sim</td></tr>
+        <tr><td>RF03</td><td>O tipo sai de ZMMT_FCST_OTYPE. Tipo vazio não traz pedido e emite M-01. Sem linha elegível, emite M-01 e não gera arquivo.</td><td>ZMMR_FORECAST_SEMANAL→RUN, LOAD_SETTINGS</td><td>Sim</td></tr>
         
         <tr><td>RF04</td><td>Entram pedidos do tipo cadastrado, com requisição de origem, sem eliminação e com ao menos uma divisão. Centro, organização de compras e material respeitam a tela.</td><td>ZMMR_FORECAST_SEMANAL→BUILD</td><td>Sim</td></tr>
         
@@ -582,26 +597,26 @@ ENDMETHOD.</code></pre>
         
         <tr><td>RF06</td><td>Cada item gera duas linhas. De recebe a quantidade anterior da divisão e Para a quantidade atual. A linha De zera Ent Ac. A ordem é material, centro, depósito e pedido.</td><td>ZMMR_FORECAST_SEMANAL→BUILD, PARA_LINE</td><td>Sim</td></tr>
         
-        <tr><td>RF07</td><td>O preço usa a condição ativa cadastrada, senão o preço líquido, com vírgula e duas casas. O IPI sai da vigência do NCM. A nota é a referência mais recente do histórico até a data de execução.</td><td>ZMMR_FORECAST_SEMANAL→BUILD, IPI_RATE, FORMAT_AMOUNT</td><td>Sim</td></tr>
+        <tr><td>RF07</td><td>O preço usa a condição ativa cadastrada, senão o preço líquido, com vírgula e duas casas. O IPI sai da vigência do NCM. A nota é a referência mais recente do histórico até a data de execução.</td><td>ZMMR_FORECAST_SEMANAL→BUILD, FORMAT_AMOUNT</td><td>Sim</td></tr>
         
-        <tr><td>RF08</td><td>Um .xls por fornecedor, em SpreadsheetML, no diretório da tabela de ambiente. Diretório vazio mantém a grade e emite M-02. O nome do arquivo sai sem zeros à esquerda.</td><td>ZMMR_FORECAST_SEMANAL→WRITE_FILES</td><td>Sim</td></tr>
+        <tr><td>RF08</td><td>Um .xls por fornecedor, em SpreadsheetML, no diretório da tabela de parâmetros. Diretório vazio mantém a grade e emite M-02. O nome do arquivo sai sem zeros à esquerda.</td><td>ZMMR_FORECAST_SEMANAL→WRITE_FILES</td><td>Sim</td></tr>
         
         <tr><td>RF09</td><td>Os rótulos Pedido Firme e Previsão ocupam as posições do modelo 1204 (1).xls, sem cálculo dinâmico de zona firme.</td><td>ZMMR_FORECAST_SEMANAL→BUILD_XML</td><td>Não</td></tr>
         
-        <tr><td>RF10</td><td>Empresa, tipo de pedido e diretório ficam em SM30. Revisão, Rese e Recof vêm do centro do produto e S/N aparece como Sim ou Não.</td><td>ZMMT_GAP020_EMP, ZMMT_GAP020_TPO, ZMMT_GAP020_AMB, ZMMR_FORECAST_SEMANAL→MAP_FLAG</td><td>Sim</td></tr>
+        <tr><td>RF10</td><td>Empresa, tipo de pedido e diretório ficam nas tabelas de parâmetro, mantidas pelos apps Fiori. A revisão sai de MARA-KZREV. Rese e Recof vêm do centro do produto e S/N aparece como Sim ou Não.</td><td>ZMMT_FCST_COMP, ZMMT_FCST_OTYPE, ZMMT_FCST_PARAM, ZMMR_FORECAST_SEMANAL→BUILD, MAP_FLAG</td><td>Sim</td></tr>
         
       </tbody>
     </table>
     <table class="field-grid">
       <tr>
         <th>Divergências</th>
-        <td>O arquivo reparte Pedido Firme e Previsão com gv_weeks DIV 2. A especificação pede as posições do modelo 1204 (1).xls, sem cálculo dinâmico de zona firme, e o modelo não veio no documento. Na grade, a semana ISO fica na dica da coluna; no arquivo, a linha ISO é gravada. Os testes funcionais da especificação ficam para depois, por ausência de cenário, decisão de 09/12/2026. O ABAP Unit das regras puras já foi executado.</td>
+        <td>O arquivo reparte Pedido Firme e Previsão com gv_weeks DIV 2. A especificação pede as posições do modelo 1204 (1).xls, sem cálculo dinâmico de zona firme, e o modelo não veio no documento. O custom field ZZ1_MATERIAL_REVIEW foi removido; a revisão passou a ser lida de MARA-KZREV. Rese e Recof permanecem. Os testes funcionais da especificação na transação continuam fora desta execução.</td>
       </tr>
     </table>
 
     <footer class="doc-foot">
       <span><strong>Numen</strong> · Projeto Komatsu</span>
-      <span>Especificação Técnica — GAP020 · v1.0</span>
+      <span>Especificação Técnica — GAP020 · v1.1</span>
     </footer>
   </article>
 </body>

@@ -1,0 +1,107 @@
+{
+  "gap_id": "GAP020",
+  "gap_name": "Forecast semanal",
+  "request_id": "DS4K900805",
+  "pacote": "ZPKG_T3_MM_PURCHASE_ORDER e ZPKG_T1_MM_PURCHASE_ORDER",
+  "origem_destino": "KOMATSU_DS4_100 → QAS → PRD",
+  "modulo": "MM",
+  "projeto": "Komatsu",
+  "janela": "A combinar com Basis",
+  "resp_tecnico": "AMATTOS",
+  "resp_funcional": "Funcional MM",
+  "resp_basis": "Basis",
+  "status": "Planejado",
+  "versao": "1.0",
+  "ef": "EF_GAP-020_v1.docx · versão 2.1",
+  "objetivo_paragrafo": "Este plano descreve a entrada em produção do GAP020 Forecast semanal. A request de workbench DS4K900805 leva o programa, as tabelas e o serviço RAP. A request de customizing DS4K900889 leva o catálogo e o grupo do Launchpad. Depois da importação é obrigatório confirmar que o serviço ZMM_UI_FORECAST_MAINT_O4 está ativo e que os três apps Fiori abrem e gravam.",
+  "escopo_producao": "Relatório semanal, tabelas de parâmetro, serviço OData V4, três apps Fiori e o Launchpad de manutenção.",
+  "criterio_sucesso": "Requests importadas, serviço RAP ativo e os apps ZUI5_FCST_COMP, ZUI5_FCST_OTYPE e ZUI5_FCST_PARAM abrindo a manutenção correspondente.",
+  "freeze": "Sem alteração paralela nos pacotes ZPKG_T3_MM_PURCHASE_ORDER e ZPKG_T1_MM_PURCHASE_ORDER durante a janela.",
+  "sequencia": "Workbench DS4K900805 e, em seguida, customizing DS4K900889.",
+  "pos_transporte": "Conferir a ativação do binding ZMM_UI_FORECAST_MAINT_O4 e o funcionamento dos três apps no catálogo ZBC_FORECAST_MAINT.",
+  "rollback_gatilho": "Falha de importação, serviço RAP inativo ou app Fiori que não abre a manutenção.",
+  "rollback_procedimento": "Reverter primeiro a request de customizing DS4K900889 e depois a request de workbench DS4K900805.",
+  "rollback_owner": "Basis",
+  "rollback_tempo": "30 min",
+  "decisao": "GO pendente da janela e da verificação do serviço RAP e dos apps Fiori",
+  "pendencias": "Janela de importação ainda não combinada. Role de Launchpad ainda sem nome.",
+  "objetos": [
+    { "tipo": "PROG", "objeto": "ZMMR_FORECAST_SEMANAL", "descricao": "Relatório semanal", "acao": "Importar" },
+    { "tipo": "TRAN", "objeto": "ZMM_FORECAST_WEEKLY", "descricao": "Transação do comprador", "acao": "Importar" },
+    { "tipo": "MSAG", "objeto": "ZMMM_FORECAST_SEM", "descricao": "Mensagens M-01 e M-02", "acao": "Importar" },
+    { "tipo": "TABL", "objeto": "ZMMT_FCST_COMP", "descricao": "Código Forec por empresa", "acao": "Importar" },
+    { "tipo": "TABL", "objeto": "ZMMT_FCST_OTYPE", "descricao": "Tipos de pedido", "acao": "Importar" },
+    { "tipo": "TABL", "objeto": "ZMMT_FCST_PARAM", "descricao": "Diretório, horizonte e condição", "acao": "Importar" },
+    { "tipo": "SRVD", "objeto": "ZMM_UI_FORECAST_MAINT", "descricao": "Definição do serviço de manutenção", "acao": "Importar" },
+    { "tipo": "SRVB", "objeto": "ZMM_UI_FORECAST_MAINT_O4", "descricao": "Binding OData V4", "acao": "Importar" },
+    { "tipo": "WAPA", "objeto": "ZUI5_FCST_COMP", "descricao": "App Forecast company", "acao": "Importar" },
+    { "tipo": "WAPA", "objeto": "ZUI5_FCST_OTYPE", "descricao": "App Forecast order type", "acao": "Importar" },
+    { "tipo": "WAPA", "objeto": "ZUI5_FCST_PARAM", "descricao": "App Forecast parameters", "acao": "Importar" }
+  ],
+  "transportes": [
+    {
+      "ordem": "1",
+      "request": "DS4K900805",
+      "tipo": "Workbench",
+      "descricao": "Programa, tabelas, serviço RAP e apps. Tarefa DS4K900806.",
+      "destino": "PRD"
+    },
+    {
+      "ordem": "2",
+      "request": "DS4K900889",
+      "tipo": "Customizing",
+      "descricao": "Catálogo ZBC_FORECAST_MAINT e grupo ZBG_FORECAST_MAINT. Tarefa DS4K900890.",
+      "destino": "PRD"
+    }
+  ],
+  "activities": [
+    {
+      "id": "CO-01",
+      "title": "Importar a request de workbench DS4K900805",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Request confirmada no DEV. Aguardar a janela."
+    },
+    {
+      "id": "CO-02",
+      "title": "Importar a request de customizing DS4K900889",
+      "quando": "T-0",
+      "owner": "Basis",
+      "ambiente": "PRD",
+      "tool": "STMS",
+      "status": "Pendente",
+      "evidence": "Catálogo e grupo gravados na tarefa DS4K900890, mandante 100."
+    },
+    {
+      "id": "CO-03",
+      "title": "Verificar a ativação do serviço RAP e o funcionamento dos apps Fiori",
+      "quando": "T+0",
+      "owner": "Técnico",
+      "ambiente": "PRD",
+      "tool": "ZMM_UI_FORECAST_MAINT_O4",
+      "status": "Pendente",
+      "evidence": "Confirmar o binding ZMM_UI_FORECAST_MAINT_O4 ativo. Abrir ZUI5_FCST_COMP, ZUI5_FCST_OTYPE e ZUI5_FCST_PARAM pelo catálogo ZBC_FORECAST_MAINT e conferir que cada app lista e grava a tabela correspondente."
+    }
+  ],
+  "copies": [],
+  "checks": [
+    {
+      "check": "Objetos do forecast conferidos nos pacotes",
+      "evidencia": "adt_list_package_objects em ZPKG_T3_MM_PURCHASE_ORDER e ZPKG_T1_MM_PURCHASE_ORDER",
+      "ok": "Sim"
+    },
+    {
+      "check": "Serviço RAP ativo e apps Fiori operando",
+      "evidencia": "CO-03, após a importação",
+      "ok": "Pendente"
+    },
+    {
+      "check": "GAP encerrado",
+      "evidencia": "factory_orchestrator close",
+      "ok": "Pendente"
+    }
+  ]
+}
