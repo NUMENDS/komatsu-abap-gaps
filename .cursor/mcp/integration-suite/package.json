@@ -1,0 +1,55 @@
+{
+    "name": "@numends/mcp-integration-suite",
+    "version": "2.0.0",
+    "description": "MCP local de operações SAP Integration Suite — Cloud Integration (STDIO)",
+    "type": "module",
+    "bin": {
+        "mcp-integration-suite": "dist/index.js",
+        "mcp-cpi": "dist/index.js"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/NUMENDS/numen-mcps.git",
+        "directory": "mcps/integration-suite"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && chmod +x dist/index.js",
+        "build:watch": "concurrently -k \"tsc -p tsconfig.build.json -w\" \"tsc-alias -p tsconfig.build.json -w\"",
+        "start": "node dist/index.js",
+        "lint": "eslint . --ext .ts,.mjs,.js",
+        "lint:fix": "eslint . --ext .ts,.mjs,.js --fix",
+        "typecheck": "tsc --noEmit",
+        "test:unit": "vitest run",
+        "test:coverage": "vitest run --coverage",
+        "qualityGate": "yarn typecheck && yarn lint && yarn test:unit && yarn build"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/sdk": "^1.11.0",
+        "adm-zip": "^0.5.16",
+        "zod": "^3.25.0"
+    },
+    "devDependencies": {
+        "@numends/eslint-config": "file:../../packages/eslint-config",
+        "@types/adm-zip": "^0.5.7",
+        "@types/node": "^22.0.0",
+        "@vitest/coverage-v8": "^3.1.0",
+        "concurrently": "^9.0.0",
+        "eslint": "^9.20.0",
+        "eslint-import-resolver-typescript": "^3.7.0",
+        "prettier": "^3.5.0",
+        "tsc-alias": "^1.8.17",
+        "typescript": "^5.7.0",
+        "vite-tsconfig-paths": "^5.0.0",
+        "vitest": "^3.1.0"
+    },
+    "files": [
+        "dist",
+        "resources"
+    ],
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "iflowId": "northwind-swapi",
+    "endpoint": "/http/northwind-swapi",
+    "cases": [
+        {
+            "name": "sucesso",
+            "payload": "{\"customerId\":\"ALFKI\"}",
+            "headers": [],
+            "expected": {
+                "httpStatus": 200,
+                "jsonPath": "$.customer"
+            }
+        },
+        {
+            "name": "payload invalido",
+            "payload": "",
+            "headers": [],
+            "expected": {
+                "exception": true
+            }
+        }
+    ]
+}
